@@ -336,7 +336,14 @@ class JobWorkInvoiceRepository {
       totalAmount = billable.fold<double>(0, (acc, load) => acc + load.finalCuttingCharges);
       paidAmount = recordedPaymentsTotal > 0
           ? recordedPaymentsTotal
-          : billable.fold<double>(0, (acc, load) => acc + load.advanceReceived);
+          : billable.fold<double>(
+              0,
+              (acc, load) =>
+                  acc +
+                  (load.advanceReceived < load.finalCuttingCharges
+                      ? load.advanceReceived
+                      : load.finalCuttingCharges),
+            );
       lineItems = buildLineItemsForGrandInvoice(
         order: order,
         loads: billable,
@@ -440,7 +447,9 @@ class JobWorkInvoiceRepository {
     if (existing != null) return existing;
 
     final double totalAmount = load.finalCuttingCharges;
-    final double paidAmount = load.advanceReceived;
+    final double paidAmount = load.advanceReceived < totalAmount
+        ? load.advanceReceived
+        : totalAmount;
     final dueAmount = (totalAmount - paidAmount).clamp(0, double.infinity).toDouble();
 
     final lineItems = [
@@ -761,7 +770,14 @@ class JobWorkInvoiceRepository {
     final newPaidAmount = recordedPaymentsTotal > 0
         ? recordedPaymentsTotal
         : billable.isNotEmpty
-            ? billable.fold<double>(0, (sum, load) => sum + load.advanceReceived)
+            ? billable.fold<double>(
+                0,
+                (sum, load) =>
+                    sum +
+                    (load.advanceReceived < load.finalCuttingCharges
+                        ? load.advanceReceived
+                        : load.finalCuttingCharges),
+              )
             : order.advanceReceived;
 
     final newDueAmount = (newTotalAmount - newPaidAmount)

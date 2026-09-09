@@ -554,7 +554,9 @@ class JobWorkLoadRepository {
     final resolvedCharges = finalCuttingCharges > 0
         ? finalCuttingCharges
         : load.finalCuttingCharges;
-    final balanceDue = resolvedCharges - load.advanceReceived;
+    final balanceDue = (resolvedCharges - load.advanceReceived)
+        .clamp(0.0, double.infinity)
+        .toDouble();
 
     final withOutput = load.copyWith(
       output: output,
@@ -904,21 +906,6 @@ class JobWorkLoadRepository {
         seen.add(payment.id);
       }
 
-      final recordedPaymentsTotal =
-          JobWorkContainerSyncHelper.settledPaidForJobWork(
-        charges: newTotal,
-        payments: allPaymentEntities,
-      );
-
-      final fallbackPaid = billable.isNotEmpty
-          ? billable.fold<double>(0, (sum, load) => sum + load.advanceReceived)
-          : order.advanceReceived;
-      final newPaid = (recordedPaymentsTotal > 0
-              ? recordedPaymentsTotal
-              : fallbackPaid)
-          .clamp(0, newTotal)
-          .toDouble();
-      final newDue = (newTotal - newPaid).clamp(0, newTotal).toDouble();
       final financeMap = JobWorkContainerSyncHelper.calculatePerLoadFinanceMap(
         order: order,
         loads: loads,
@@ -926,6 +913,15 @@ class JobWorkLoadRepository {
         payments: allPaymentEntities,
         alreadyScoped: true,
       );
+      final finance = JobWorkContainerSyncHelper.rollupInvoiceFinance(
+        order: order,
+        loads: loads,
+        invoices: allInvoices,
+        payments: allPaymentEntities,
+        alreadyScoped: true,
+      );
+      final newPaid = finance.paid.clamp(0, newTotal).toDouble();
+      final newDue = finance.due.clamp(0, newTotal).toDouble();
 
       final lineItemsMaps = <Map<String, dynamic>>[];
       for (final load in billable) {

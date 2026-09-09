@@ -379,7 +379,14 @@ abstract final class JobWorkContainerSyncHelper {
     bool attachDanglingCustomerPayments = false,
   }) {
     final billable = billableLoadsForGrandInvoice(loads);
-    final loadsToProcess = billable.isNotEmpty ? billable : loads;
+    final active = activeLoadsForFinance(order, loads);
+    // Include zero-charge loads that still hold an advance so their excess
+    // stays as In Credit instead of falling into the job-level pool.
+    final loadsToProcess = (active.isNotEmpty
+            ? active
+            : (billable.isNotEmpty ? billable : loads))
+        .toList()
+      ..sort((a, b) => a.loadSequence.compareTo(b.loadSequence));
 
     final invoiceReferenceCounts = <String, int>{};
     for (final load in loadsToProcess) {
@@ -461,36 +468,53 @@ abstract final class JobWorkContainerSyncHelper {
 
     final result = <String, ({double charges, double paid, double due, double credit})>{};
     var specificPaymentsSum = 0.0;
+    final assignedPaymentIds = <String>{};
 
     // Step 1: Assign specific payments to loads that have their own
     // load-scoped invoice, advanceReceived, or stored line-item paid amount.
     for (var i = 0; i < loadsToProcess.length; i++) {
       final load = loadsToProcess[i];
-      final inv = byLoadId[load.id] ??
-          (load.invoiceId != null && load.invoiceId!.isNotEmpty
-              ? invoices
-                  .where((inv) =>
-                      inv.id == load.invoiceId &&
-                      inv.loadId != null &&
-                      inv.loadId!.trim() == load.id)
-                  .firstOrNull
-              : null);
+      JobWorkInvoice? inv = byLoadId[load.id];
+      if (inv == null) {
+        final invoiceId = load.invoiceId?.trim() ?? '';
+        if (invoiceId.isNotEmpty) {
+          inv = invoices
+              .where(
+                (candidate) =>
+                    candidate.id == invoiceId &&
+                    (candidate.loadId?.trim() ?? '') == load.id &&
+                    !isContainerInvoice(candidate),
+              )
+              .firstOrNull;
+        }
+      }
 
       final total = load.finalCuttingCharges;
       double specificPaid = 0.0;
+      final billableIndex = billable.indexWhere((item) => item.id == load.id);
       final lineItemPaid = usePaymentLedger
           ? null
-          : extractPaidFromLineItems(invoices, load, loadIndex: i);
+          : extractPaidFromLineItems(
+              invoices,
+              load,
+              loadIndex: billableIndex,
+            );
 
       if (usePaymentLedger) {
         final seen = <String>{};
         for (final payment in relevantPayments) {
           final matchesLoadInvoice =
               inv != null && payment.invoiceId == inv.id;
-          final matchesLoad = payment.loadId == load.id;
+          final matchesLoad = (payment.loadId?.trim() ?? '') == load.id;
           if (!matchesLoadInvoice && !matchesLoad) continue;
           if (!seen.add(payment.id)) continue;
-          specificPaid += payment.appliedAmount;
+          assignedPaymentIds.add(payment.id);
+          // Advance cash belongs to this load even when appliedAmount still
+          // equals the full deposit. Regular rows use appliedAmount so held
+          // overpay credit is not silently treated as this load's paid.
+          specificPaid += payment.isAdvance
+              ? payment.amount
+              : payment.appliedAmount;
         }
         if (specificPaid <= 0.005 && load.advanceReceived > 0) {
           specificPaid = load.advanceReceived;
@@ -516,11 +540,27 @@ abstract final class JobWorkContainerSyncHelper {
       }
     }
 
-    // Step 2: Remaining applied cash (not already assigned to a load) settles
-    // leftover due in load sequence — including loads that already have advance.
-    var generalPool = (totalPaymentsRecorded - specificPaymentsSum)
-        .clamp(0.0, double.infinity)
-        .toDouble();
+    // Step 2: Unassigned *job-level* cash (record payment / grand invoice)
+    // settles leftover due in load sequence. Load-scoped advances and their
+    // excess (In Credit) stay on the originating load — never auto-applied
+    // to loads that did not receive that advance. Credit applications are
+    // already load-targeted in Step 1 (Manage Credit).
+    var generalPool = 0.0;
+    if (usePaymentLedger) {
+      for (final payment in relevantPayments) {
+        if (assignedPaymentIds.contains(payment.id)) continue;
+        if (payment.isAdvance || payment.isCreditApplication) continue;
+        if (payment.appliedAmount > 0.005) {
+          generalPool += payment.appliedAmount;
+        } else if (payment.amount > 0.005) {
+          generalPool += payment.amount;
+        }
+      }
+    } else {
+      generalPool = (totalPaymentsRecorded - specificPaymentsSum)
+          .clamp(0.0, double.infinity)
+          .toDouble();
+    }
 
     for (var i = 0; i < loadsToProcess.length; i++) {
       final load = loadsToProcess[i];
@@ -571,16 +611,45 @@ abstract final class JobWorkContainerSyncHelper {
       }
     }
 
+    // In Credit is cash not yet allocated to any load's charges. Cap each
+    // load's displayed credit so Manage Credit applications reduce the
+    // originating load's excess instead of leaving it looking unused.
+    final totalCash = usePaymentLedger
+        ? relevantPayments.fold<double>(0, (sum, payment) => sum + payment.amount)
+        : loadsToProcess.fold<double>(
+            0,
+            (sum, load) => sum + load.advanceReceived,
+          );
+    final totalPaid = result.values.fold<double>(0, (sum, fin) => sum + fin.paid);
+    var remainingCredit =
+        (totalCash - totalPaid).clamp(0.0, double.infinity).toDouble();
+    for (final load in loadsToProcess) {
+      final existing = result[load.id];
+      if (existing == null) continue;
+      final credit = existing.credit <= remainingCredit
+          ? existing.credit
+          : remainingCredit;
+      remainingCredit =
+          (remainingCredit - credit).clamp(0.0, double.infinity).toDouble();
+      if (credit != existing.credit) {
+        result[load.id] = (
+          charges: existing.charges,
+          paid: existing.paid,
+          due: existing.due,
+          credit: credit,
+        );
+      }
+    }
+
     return result;
   }
 
-  /// Reconciles aggregate Job Work finance without relying on per-Load payment
-  /// allocation. Loads own charges, payment documents own paid, and due is the
-  /// mathematical difference. Invoice fields are only a stream/fallback source.
+  /// Reconciles aggregate Job Work finance from per-Load allocation.
   ///
-  /// When Loads exist (Option A), finance is always rolled up from those Loads /
-  /// Load-scoped invoices. A JW-level grand invoice (empty [loadId]) is used only
-  /// as a fallback when there are no Loads — never short-circuit Load totals.
+  /// Advance / In Credit is auto-applied only on the load that received it.
+  /// Remaining due on other loads stays outstanding until Manage Credit or a
+  /// real job-level payment allocates it. A JW-level grand invoice (empty
+  /// [loadId]) is used only as a fallback when there are no Loads.
   static ({double charges, double paid, double due, double credit}) rollupInvoiceFinance({
     required JobWorkOrder order,
     required List<JobWorkLoad> loads,
@@ -593,10 +662,36 @@ abstract final class JobWorkContainerSyncHelper {
   }) {
     final orderLoads = loadsToSum ?? activeLoadsForFinance(order, loads);
     if (orderLoads.isNotEmpty) {
-      final charges = orderLoads.fold<double>(
-        0,
-        (sum, load) => sum + load.finalCuttingCharges,
+      final map = calculatePerLoadFinanceMap(
+        order: order,
+        loads: orderLoads,
+        invoices: invoices,
+        payments: payments,
+        siblingOrderIds: siblingOrderIds,
+        alreadyScoped: alreadyScoped,
+        attachDanglingCustomerPayments: attachDanglingCustomerPayments,
       );
+
+      var charges = 0.0;
+      var paid = 0.0;
+      var due = 0.0;
+      for (final load in orderLoads) {
+        final fin = map[load.id];
+        if (fin != null) {
+          charges += fin.charges;
+          paid += fin.paid;
+          due += fin.due;
+        } else {
+          charges += load.finalCuttingCharges;
+          final loadPaid = load.advanceReceived >= load.finalCuttingCharges
+              ? load.finalCuttingCharges
+              : load.advanceReceived;
+          paid += loadPaid;
+          due += (load.finalCuttingCharges - loadPaid)
+              .clamp(0.0, double.infinity)
+              .toDouble();
+        }
+      }
 
       final uniquePayments = relevantPaymentsForJobWork(
         order: order,
@@ -607,63 +702,18 @@ abstract final class JobWorkContainerSyncHelper {
         alreadyScoped: alreadyScoped,
         attachDanglingCustomerPayments: attachDanglingCustomerPayments,
       );
-
-      final double paid;
-      if (uniquePayments.isNotEmpty) {
-        // Aggregate screens reconcile directly from the immutable payment
-        // ledger. Per-Load allocation must never change Job Work/customer totals.
-        paid = settledPaidForJobWork(
-          charges: charges,
-          payments: uniquePayments,
-        );
-      } else {
-        // Firestore streams do not arrive atomically. While the payment stream
-        // is catching up, prefer the invoice that represents the whole Job Work
-        // instead of briefly publishing a misleading per-Load allocation.
-        final containerInvoice = invoices.where((invoice) {
-          if (invoice.loadId == null || invoice.loadId!.trim().isEmpty) {
-            return true;
-          }
-          if ((invoice.totalAmount - charges).abs() <= 0.01) return true;
-          final referencedLoads = orderLoads.where((load) {
-            final number = load.loadNumber.trim();
-            return number.isNotEmpty &&
-                invoice.lineItems.any(
-                  (item) => item.description.contains(number),
-                );
-          }).length;
-          return referencedLoads > 1;
-        }).firstOrNull;
-
-        if (containerInvoice != null) {
-          paid = containerInvoice.paidAmount;
-        } else if (invoices.isNotEmpty) {
-          final uniqueInvoices = <String, JobWorkInvoice>{
-            for (final invoice in invoices) invoice.id: invoice,
-          };
-          paid = uniqueInvoices.values.fold<double>(
-            0,
-            (sum, invoice) => sum + invoice.paidAmount,
-          );
-        } else {
-          paid = orderLoads.fold<double>(
-            0,
-            (sum, load) => sum + load.advanceReceived,
-          );
-        }
-      }
-
-      final normalizedPaid = paid.clamp(0.0, double.infinity).toDouble();
-      final due = (charges - normalizedPaid)
-          .clamp(0.0, double.infinity)
-          .toDouble();
-      final credit = (normalizedPaid - charges)
-          .clamp(0.0, double.infinity)
-          .toDouble();
+      final totalCash = uniquePayments.isNotEmpty
+          ? uniquePayments.fold<double>(0, (sum, payment) => sum + payment.amount)
+          : orderLoads.fold<double>(
+              0,
+              (sum, load) => sum + load.advanceReceived,
+            );
+      final credit =
+          (totalCash - paid).clamp(0.0, double.infinity).toDouble();
       return (
         charges: charges,
-        paid: normalizedPaid,
-        due: due,
+        paid: paid.clamp(0.0, double.infinity).toDouble(),
+        due: due.clamp(0.0, double.infinity).toDouble(),
         credit: credit,
       );
     }

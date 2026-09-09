@@ -403,6 +403,34 @@ void main() {
       expect(finance.paid, 500000);
       expect(finance.due, 46691);
 
+      final financeMap = JobWorkContainerSyncHelper.calculatePerLoadFinanceMap(
+        order: order,
+        loads: loads,
+        invoices: [grandInvoice],
+        payments: [
+          Payment(
+            id: 'payment-1',
+            factoryId: 'factory-1',
+            customerId: order.customerId,
+            customerName: order.customerName,
+            invoiceId: grandInvoice.id,
+            invoiceType: InvoiceType.jobWork,
+            invoiceNumber: grandInvoice.invoiceNumber,
+            amount: 500000,
+            method: PaymentMethod.cash,
+            paymentDate: DateTime(2026, 8, 12),
+            createdAt: DateTime(2026, 8, 12),
+          ),
+        ],
+      );
+      expect(financeMap['l1']?.paid, closeTo(190491, 0.01));
+      expect(financeMap['l1']?.due, closeTo(0, 0.01));
+      expect(financeMap['l1']?.credit, closeTo(0, 0.01));
+      expect(financeMap['l2']?.paid, closeTo(112200, 0.01));
+      expect(financeMap['l3']?.paid, closeTo(119500, 0.01));
+      expect(financeMap['l4']?.paid, closeTo(77809, 0.01));
+      expect(financeMap['l4']?.due, closeTo(46691, 0.01));
+
       final beforePaymentStream =
           JobWorkContainerSyncHelper.rollupInvoiceFinance(
         order: order,
@@ -454,7 +482,8 @@ void main() {
       expect(financeMap['load-2']?.due, closeTo(0.0, 0.01));
       expect(financeMap['load-2']?.credit, closeTo(75105.0, 0.01));
 
-      // Order rollup: 450k advance, 181,884 charges -> Charges: 181884, Paid: 450000, Due: 0, Credit: 268116
+      // Order rollup: 450k cash, 181,884 charges fully settled from each
+      // load's own advance → Paid: 181884, Due: 0, Credit: 268116
       final rollup = JobWorkContainerSyncHelper.rollupInvoiceFinance(
         order: order,
         loads: [load1, load2],
@@ -462,7 +491,7 @@ void main() {
       );
 
       expect(rollup.charges, closeTo(181884.0, 1.0));
-      expect(rollup.paid, closeTo(450000.0, 0.01));
+      expect(rollup.paid, closeTo(181884.0, 1.0));
       expect(rollup.due, closeTo(0.0, 0.01));
       expect(rollup.credit, closeTo(268116.0, 1.0));
     });
@@ -917,7 +946,7 @@ void main() {
       expect(rollup.charges, closeTo(726804, 0.01));
       expect(rollup.paid, closeTo(726804, 0.01));
       expect(rollup.due, closeTo(0, 0.01));
-      expect(rollup.credit, closeTo(0, 0.01));
+      expect(rollup.credit, closeTo(273196, 0.01));
       expect(Payment.unallocatedTotal(payments), closeTo(273196, 0.01));
 
       final financeMap = JobWorkContainerSyncHelper.calculatePerLoadFinanceMap(
@@ -929,6 +958,193 @@ void main() {
       );
       expect(financeMap['load-8']?.paid, closeTo(726804, 0.01));
       expect(financeMap['load-8']?.due, closeTo(0, 0.01));
+    });
+
+    test('excess advance stays In Credit and is not auto-applied to a later load without advance', () {
+      final order = buildOrder(
+        finalCuttingCharges: 180000,
+        advanceReceived: 300000,
+      );
+      final load1 = buildLoad(
+        id: 'load-1',
+        sequence: 1,
+        finalCuttingCharges: 100000,
+        advanceReceived: 300000,
+        balanceDue: 0,
+      );
+      final load2 = buildLoad(
+        id: 'load-2',
+        sequence: 2,
+        finalCuttingCharges: 80000,
+        advanceReceived: 0,
+        balanceDue: 80000,
+      );
+      final payments = [
+        Payment(
+          id: 'advance-load-1',
+          factoryId: 'factory-1',
+          customerId: 'customer-1',
+          customerName: 'Customer',
+          invoiceId: '',
+          invoiceNumber: 'JWL-1',
+          invoiceType: InvoiceType.jobWork,
+          amount: 300000,
+          appliedAmount: 300000,
+          method: PaymentMethod.cash,
+          paymentDate: DateTime(2026, 8, 1),
+          createdAt: DateTime(2026, 8, 1),
+          isAdvance: true,
+          orderId: 'jw-1',
+          loadId: 'load-1',
+        ),
+      ];
+
+      final financeMap = JobWorkContainerSyncHelper.calculatePerLoadFinanceMap(
+        order: order,
+        loads: [load1, load2],
+        invoices: const [],
+        payments: payments,
+      );
+      expect(financeMap['load-1']?.paid, closeTo(100000, 0.01));
+      expect(financeMap['load-1']?.due, closeTo(0, 0.01));
+      expect(financeMap['load-1']?.credit, closeTo(200000, 0.01));
+      expect(financeMap['load-2']?.paid, closeTo(0, 0.01));
+      expect(financeMap['load-2']?.due, closeTo(80000, 0.01));
+      expect(financeMap['load-2']?.credit, closeTo(0, 0.01));
+
+      final rollup = JobWorkContainerSyncHelper.rollupInvoiceFinance(
+        order: order,
+        loads: [load1, load2],
+        invoices: const [],
+        payments: payments,
+      );
+      expect(rollup.charges, closeTo(180000, 0.01));
+      expect(rollup.paid, closeTo(100000, 0.01));
+      expect(rollup.due, closeTo(80000, 0.01));
+      expect(rollup.credit, closeTo(200000, 0.01));
+      expect(
+        JobWorkContainerSyncHelper.loadSummaryCredit(
+          jobCredit: rollup.credit,
+          payments: payments,
+        ),
+        closeTo(200000, 0.01),
+      );
+
+      final beforePaymentStream =
+          JobWorkContainerSyncHelper.calculatePerLoadFinanceMap(
+        order: order,
+        loads: [load1, load2],
+        invoices: const [],
+      );
+      expect(beforePaymentStream['load-2']?.paid, closeTo(0, 0.01));
+      expect(beforePaymentStream['load-2']?.due, closeTo(80000, 0.01));
+      expect(
+        JobWorkContainerSyncHelper.rollupInvoiceFinance(
+          order: order,
+          loads: [load1, load2],
+          invoices: const [],
+        ).credit,
+        closeTo(200000, 0.01),
+      );
+    });
+
+    test('Manage Credit application allocates In Credit to a load without advance', () {
+      final order = buildOrder(
+        finalCuttingCharges: 180000,
+        advanceReceived: 300000,
+      );
+      final load1 = buildLoad(
+        id: 'load-1',
+        sequence: 1,
+        finalCuttingCharges: 100000,
+        advanceReceived: 300000,
+        balanceDue: 0,
+      );
+      final load2 = buildLoad(
+        id: 'load-2',
+        sequence: 2,
+        finalCuttingCharges: 80000,
+        advanceReceived: 0,
+        balanceDue: 80000,
+      );
+      final payments = [
+        Payment(
+          id: 'advance-load-1',
+          factoryId: 'factory-1',
+          customerId: 'customer-1',
+          customerName: 'Customer',
+          invoiceId: '',
+          invoiceNumber: 'JWL-1',
+          invoiceType: InvoiceType.jobWork,
+          amount: 300000,
+          appliedAmount: 300000,
+          method: PaymentMethod.cash,
+          paymentDate: DateTime(2026, 8, 1),
+          createdAt: DateTime(2026, 8, 1),
+          isAdvance: true,
+          orderId: 'jw-1',
+          loadId: 'load-1',
+        ),
+        Payment(
+          id: 'credit-load-2',
+          factoryId: 'factory-1',
+          customerId: 'customer-1',
+          customerName: 'Customer',
+          invoiceId: 'inv-load-2',
+          invoiceNumber: 'JWI-L2',
+          invoiceType: InvoiceType.jobWork,
+          amount: 0,
+          appliedAmount: 50000,
+          method: PaymentMethod.cash,
+          paymentDate: DateTime(2026, 8, 2),
+          createdAt: DateTime(2026, 8, 2),
+          orderId: 'jw-1',
+          loadId: 'load-2',
+          notes: 'Applied customer credit to JWL-2',
+        ),
+      ];
+
+      final financeMap = JobWorkContainerSyncHelper.calculatePerLoadFinanceMap(
+        order: order,
+        loads: [load1, load2],
+        invoices: const [],
+        payments: payments,
+      );
+      expect(financeMap['load-1']?.credit, closeTo(150000, 0.01));
+      expect(financeMap['load-2']?.paid, closeTo(50000, 0.01));
+      expect(financeMap['load-2']?.due, closeTo(30000, 0.01));
+
+      final rollup = JobWorkContainerSyncHelper.rollupInvoiceFinance(
+        order: order,
+        loads: [load1, load2],
+        invoices: const [],
+        payments: payments,
+      );
+      expect(rollup.paid, closeTo(150000, 0.01));
+      expect(rollup.due, closeTo(30000, 0.01));
+      expect(rollup.credit, closeTo(150000, 0.01));
+    });
+
+    test('same-load excess advance is still auto-applied when there is no later load', () {
+      final order = buildOrder(
+        finalCuttingCharges: 100000,
+        advanceReceived: 300000,
+      );
+      final load = buildLoad(
+        id: 'load-1',
+        finalCuttingCharges: 100000,
+        advanceReceived: 300000,
+        balanceDue: 0,
+      );
+
+      final financeMap = JobWorkContainerSyncHelper.calculatePerLoadFinanceMap(
+        order: order,
+        loads: [load],
+        invoices: const [],
+      );
+      expect(financeMap['load-1']?.paid, closeTo(100000, 0.01));
+      expect(financeMap['load-1']?.due, closeTo(0, 0.01));
+      expect(financeMap['load-1']?.credit, closeTo(200000, 0.01));
     });
   });
 
