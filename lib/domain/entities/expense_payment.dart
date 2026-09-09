@@ -16,6 +16,7 @@ class ExpensePayment extends Equatable {
     this.payeeName,
     this.reference,
     this.notes,
+    this.source,
   });
 
   final String id;
@@ -30,6 +31,7 @@ class ExpensePayment extends Equatable {
   final String? payeeName;
   final String? reference;
   final String? notes;
+  final String? source;
 
   ExpensePayment copyWith({
     String? id,
@@ -44,6 +46,7 @@ class ExpensePayment extends Equatable {
     String? payeeName,
     String? reference,
     String? notes,
+    String? source,
   }) {
     return ExpensePayment(
       id: id ?? this.id,
@@ -58,6 +61,7 @@ class ExpensePayment extends Equatable {
       payeeName: payeeName ?? this.payeeName,
       reference: reference ?? this.reference,
       notes: notes ?? this.notes,
+      source: source ?? this.source,
     );
   }
 
@@ -75,5 +79,6 @@ class ExpensePayment extends Equatable {
         payeeName,
         reference,
         notes,
+        source,
       ];
 }

@@ -80,6 +80,10 @@ enum ExpensePaymentStatus {
   }
 }
 
+abstract final class ExpenseSources {
+  static const String employeeWage = 'employeeWage';
+}
+
 enum ExpenseListPeriodFilter {
   thisMonth,
   allTime;

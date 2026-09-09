@@ -823,6 +823,11 @@ abstract final class AppStrings {
   static const String deleteExpenseTitle = 'Delete expense?';
   static const String deleteExpenseMessage =
       'This expense entry will be permanently removed.';
+  static const String deleteWorkerWageExpenseMessage =
+      'This was posted from a worker wage payment. Deleting it removes it from Expenses, P&L, and dashboard, but the installment stays on the worker ledger.';
+  static const String workerWageExpenseNote =
+      'Posted automatically from a worker wage payment. It is included in This Month, All Time, P&L, and dashboard totals.';
+  static const String workerWageExpenseChip = 'Worker wage';
   static const String searchExpenses = 'Search description, payee, bill #...';
   static const String noExpensesYet = 'No expenses recorded yet';
   static const String noExpensesFound = 'No expenses found';

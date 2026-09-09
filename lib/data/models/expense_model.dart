@@ -22,6 +22,10 @@ class ExpenseModel {
     this.supplierId,
     this.billNumber,
     this.notes,
+    this.employeeId,
+    this.wagePaymentId,
+    this.monthKey,
+    this.source,
     this.updatedAt,
   });
 
@@ -40,6 +44,10 @@ class ExpenseModel {
   final String? supplierId;
   final String? billNumber;
   final String? notes;
+  final String? employeeId;
+  final String? wagePaymentId;
+  final String? monthKey;
+  final String? source;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -83,6 +91,10 @@ class ExpenseModel {
       supplierId: data['supplierId'] as String?,
       billNumber: data['billNumber'] as String?,
       notes: data['notes'] as String?,
+      employeeId: data['employeeId'] as String?,
+      wagePaymentId: data['wagePaymentId'] as String?,
+      monthKey: data['monthKey'] as String?,
+      source: data['source'] as String?,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
     );
@@ -107,6 +119,11 @@ class ExpenseModel {
       if (supplierId != null && supplierId!.isNotEmpty) 'supplierId': supplierId,
       if (billNumber != null && billNumber!.isNotEmpty) 'billNumber': billNumber,
       if (notes != null && notes!.isNotEmpty) 'notes': notes,
+      if (employeeId != null && employeeId!.isNotEmpty) 'employeeId': employeeId,
+      if (wagePaymentId != null && wagePaymentId!.isNotEmpty)
+        'wagePaymentId': wagePaymentId,
+      if (monthKey != null && monthKey!.isNotEmpty) 'monthKey': monthKey,
+      if (source != null && source!.isNotEmpty) 'source': source,
       if (isCreate) 'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -128,6 +145,10 @@ class ExpenseModel {
         supplierId: supplierId,
         billNumber: billNumber,
         notes: notes,
+        employeeId: employeeId,
+        wagePaymentId: wagePaymentId,
+        monthKey: monthKey,
+        source: source,
         createdAt: createdAt,
         updatedAt: updatedAt,
       );
@@ -148,6 +169,10 @@ class ExpenseModel {
         supplierId: expense.supplierId,
         billNumber: expense.billNumber,
         notes: expense.notes,
+        employeeId: expense.employeeId,
+        wagePaymentId: expense.wagePaymentId,
+        monthKey: expense.monthKey,
+        source: expense.source,
         createdAt: expense.createdAt,
         updatedAt: expense.updatedAt,
       );

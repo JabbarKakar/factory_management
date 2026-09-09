@@ -4,28 +4,35 @@ import 'package:uuid/uuid.dart';
 import '../../core/observability/tracked_firestore.dart';
 import '../../core/utils/date_keys.dart';
 import '../../domain/entities/employee.dart';
+import '../../domain/entities/expense.dart';
 import '../../domain/entities/monthly_ledger.dart';
 import '../../domain/entities/wage_payment.dart';
+import '../../domain/enums/expense_enums.dart';
 import '../../domain/enums/invoice_enums.dart';
 import '../../domain/enums/labour_enums.dart';
 import '../models/employee_model.dart';
 import '../models/monthly_ledger_model.dart';
 import '../models/wage_payment_model.dart';
+import '../services/dashboard_rollup_service.dart';
 import '../services/wage_payable_calculator.dart';
 import 'attendance_repository.dart';
 import 'employee_repository.dart';
+import 'expense_repository.dart';
 
 class EmployeeSalaryRepository {
   EmployeeSalaryRepository({
     required EmployeeRepository employeeRepository,
     required AttendanceRepository attendanceRepository,
+    required ExpenseRepository expenseRepository,
     FirebaseFirestore? firestore,
   })  : _employeeRepository = employeeRepository,
         _attendanceRepository = attendanceRepository,
+        _expenseRepository = expenseRepository,
         _firestore = firestore ?? FirebaseFirestore.instance;
 
   final EmployeeRepository _employeeRepository;
   final AttendanceRepository _attendanceRepository;
+  final ExpenseRepository _expenseRepository;
   final FirebaseFirestore _firestore;
   final _uuid = const Uuid();
 
@@ -184,9 +191,16 @@ class EmployeeSalaryRepository {
     final billableDays = await _billableDaysFor(employee, monthKey);
     final method = PaymentMethod.fromString(paymentMethod);
     final paymentId = _uuid.v4();
+    final expenseId = _uuid.v4();
+    final expensePaymentId = _uuid.v4();
     final when = paymentDate ?? DateTime.now();
+    final trimmedNotes = notes?.trim().isEmpty ?? true ? null : notes!.trim();
+    final expenseNumber = await _expenseRepository.allocateExpenseNumber(
+      employee.factoryId,
+    );
 
-    return _firestore.runTransaction<WagePayment>((transaction) async {
+    final posted = await _firestore.runTransaction<(WagePayment, Expense)>(
+      (transaction) async {
       final employeeRef = _employeeDoc(employeeId);
       final ledgerRef = _ledgers(employeeId).doc(monthKey);
       final paymentRef =
@@ -276,11 +290,12 @@ class EmployeeSalaryRepository {
         amount: roundedAmount,
         paymentDate: when,
         paymentMethod: method,
-        notes: notes?.trim().isEmpty ?? true ? null : notes!.trim(),
+        notes: trimmedNotes,
         recordedBy: recordedBy.trim(),
         recordedByName: recordedByName?.trim().isEmpty ?? true
             ? null
             : recordedByName!.trim(),
+        expenseId: expenseId,
         createdAt: DateTime.now(),
       );
 
@@ -289,8 +304,42 @@ class EmployeeSalaryRepository {
         WagePaymentModel.fromEntity(payment).toFirestore(isCreate: true),
       );
 
-      return payment;
+      final monthLabel = DateKeys.monthLabel(monthKey);
+      final expense = Expense(
+        id: expenseId,
+        expenseNumber: expenseNumber,
+        factoryId: liveEmployee.factoryId,
+        expenseDate: when,
+        category: ExpenseCategory.labourWages,
+        description: 'Wage · ${liveEmployee.fullName} · $monthLabel',
+        amount: roundedAmount,
+        paymentMethod: method,
+        paidAmount: roundedAmount,
+        dueAmount: 0,
+        paymentStatus: ExpensePaymentStatus.paid,
+        payeeName: liveEmployee.fullName,
+        notes: trimmedNotes,
+        employeeId: employeeId,
+        wagePaymentId: paymentId,
+        monthKey: monthKey,
+        source: ExpenseSources.employeeWage,
+        createdAt: DateTime.now(),
+      );
+      _expenseRepository.writePaidExpense(
+        transaction: transaction,
+        expense: expense,
+        expensePaymentId: expensePaymentId,
+        paymentDate: when,
+        paymentNotes: trimmedNotes,
+      );
+
+      return (payment, expense);
     });
+
+    await applyDashboardRollup(
+      (service) => service.applyExpense(expense: posted.$2),
+    );
+    return posted.$1;
   }
 
   Future<void> refreshLedgerPayable({

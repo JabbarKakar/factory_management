@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/expense.dart';
 import '../../../domain/enums/expense_enums.dart';
@@ -98,6 +99,11 @@ class ExpenseListTile extends StatelessWidget {
                                 category: expense.category,
                                 compact: true,
                               ),
+                              if (expense.isPostedFromWorkerWage)
+                                _MetaChip(
+                                  icon: Icons.groups_outlined,
+                                  label: AppStrings.workerWageExpenseChip,
+                                ),
                               _StatusBadge(
                                 status: expense.paymentStatus,
                                 color: statusColor,

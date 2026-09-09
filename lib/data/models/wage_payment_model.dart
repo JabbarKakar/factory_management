@@ -16,6 +16,7 @@ class WagePaymentModel {
     required this.createdAt,
     this.notes,
     this.recordedByName,
+    this.expenseId,
   });
 
   final String id;
@@ -28,6 +29,7 @@ class WagePaymentModel {
   final String? notes;
   final String recordedBy;
   final String? recordedByName;
+  final String? expenseId;
   final DateTime createdAt;
 
   factory WagePaymentModel.fromFirestore(String id, Map<String, dynamic> data) {
@@ -45,6 +47,7 @@ class WagePaymentModel {
       notes: data['notes'] as String?,
       recordedBy: data['recordedBy'] as String? ?? '',
       recordedByName: data['recordedByName'] as String?,
+      expenseId: data['expenseId'] as String?,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
@@ -62,6 +65,7 @@ class WagePaymentModel {
       'recordedBy': recordedBy,
       if (recordedByName != null && recordedByName!.isNotEmpty)
         'recordedByName': recordedByName,
+      if (expenseId != null && expenseId!.isNotEmpty) 'expenseId': expenseId,
       if (isCreate) 'createdAt': FieldValue.serverTimestamp(),
     };
   }
@@ -77,6 +81,7 @@ class WagePaymentModel {
         notes: notes,
         recordedBy: recordedBy,
         recordedByName: recordedByName,
+        expenseId: expenseId,
         createdAt: createdAt,
       );
 
@@ -91,6 +96,7 @@ class WagePaymentModel {
         notes: payment.notes,
         recordedBy: payment.recordedBy,
         recordedByName: payment.recordedByName,
+        expenseId: payment.expenseId,
         createdAt: payment.createdAt,
       );
 }

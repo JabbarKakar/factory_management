@@ -21,6 +21,10 @@ class Expense extends Equatable {
     this.supplierId,
     this.billNumber,
     this.notes,
+    this.employeeId,
+    this.wagePaymentId,
+    this.monthKey,
+    this.source,
     this.updatedAt,
   });
 
@@ -39,6 +43,10 @@ class Expense extends Equatable {
   final String? supplierId;
   final String? billNumber;
   final String? notes;
+  final String? employeeId;
+  final String? wagePaymentId;
+  final String? monthKey;
+  final String? source;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -59,6 +67,10 @@ class Expense extends Equatable {
 
   bool get isPaidInstantly => paidAmount >= amount && amount > 0;
 
+  bool get isPostedFromWorkerWage =>
+      source == ExpenseSources.employeeWage ||
+      (wagePaymentId != null && wagePaymentId!.isNotEmpty);
+
   Expense copyWith({
     String? id,
     String? expenseNumber,
@@ -75,6 +87,10 @@ class Expense extends Equatable {
     String? supplierId,
     String? billNumber,
     String? notes,
+    String? employeeId,
+    String? wagePaymentId,
+    String? monthKey,
+    String? source,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -100,6 +116,10 @@ class Expense extends Equatable {
       supplierId: supplierId ?? this.supplierId,
       billNumber: billNumber ?? this.billNumber,
       notes: notes ?? this.notes,
+      employeeId: employeeId ?? this.employeeId,
+      wagePaymentId: wagePaymentId ?? this.wagePaymentId,
+      monthKey: monthKey ?? this.monthKey,
+      source: source ?? this.source,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -122,6 +142,10 @@ class Expense extends Equatable {
         supplierId,
         billNumber,
         notes,
+        employeeId,
+        wagePaymentId,
+        monthKey,
+        source,
         createdAt,
         updatedAt,
       ];

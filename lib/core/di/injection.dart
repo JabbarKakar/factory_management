@@ -288,6 +288,7 @@ void setupDependencies() {
     () => EmployeeSalaryRepository(
       employeeRepository: getIt<EmployeeRepository>(),
       attendanceRepository: getIt<AttendanceRepository>(),
+      expenseRepository: getIt<ExpenseRepository>(),
     ),
   );
   getIt.registerLazySingleton<DeliveryRepository>(

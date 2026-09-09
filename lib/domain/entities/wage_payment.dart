@@ -15,6 +15,7 @@ class WagePayment extends Equatable {
     required this.createdAt,
     this.notes,
     this.recordedByName,
+    this.expenseId,
   });
 
   final String id;
@@ -27,6 +28,7 @@ class WagePayment extends Equatable {
   final String? notes;
   final String recordedBy;
   final String? recordedByName;
+  final String? expenseId;
   final DateTime createdAt;
 
   WagePayment copyWith({
@@ -40,6 +42,7 @@ class WagePayment extends Equatable {
     String? notes,
     String? recordedBy,
     String? recordedByName,
+    String? expenseId,
     DateTime? createdAt,
   }) {
     return WagePayment(
@@ -53,6 +56,7 @@ class WagePayment extends Equatable {
       notes: notes ?? this.notes,
       recordedBy: recordedBy ?? this.recordedBy,
       recordedByName: recordedByName ?? this.recordedByName,
+      expenseId: expenseId ?? this.expenseId,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -69,6 +73,7 @@ class WagePayment extends Equatable {
         notes,
         recordedBy,
         recordedByName,
+        expenseId,
         createdAt,
       ];
 }

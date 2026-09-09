@@ -17,6 +17,7 @@ class ExpensePaymentModel {
     this.payeeName,
     this.reference,
     this.notes,
+    this.source,
   });
 
   final String id;
@@ -31,6 +32,7 @@ class ExpensePaymentModel {
   final String? payeeName;
   final String? reference;
   final String? notes;
+  final String? source;
 
   factory ExpensePaymentModel.fromFirestore(
     String id,
@@ -50,6 +52,7 @@ class ExpensePaymentModel {
       payeeName: data['payeeName'] as String?,
       reference: data['reference'] as String?,
       notes: data['notes'] as String?,
+      source: data['source'] as String?,
     );
   }
 
@@ -65,6 +68,7 @@ class ExpensePaymentModel {
       if (payeeName != null && payeeName!.isNotEmpty) 'payeeName': payeeName,
       if (reference != null && reference!.isNotEmpty) 'reference': reference,
       if (notes != null && notes!.isNotEmpty) 'notes': notes,
+      if (source != null && source!.isNotEmpty) 'source': source,
       if (isCreate) 'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -83,6 +87,7 @@ class ExpensePaymentModel {
         payeeName: payeeName,
         reference: reference,
         notes: notes,
+        source: source,
       );
 
   factory ExpensePaymentModel.fromEntity(ExpensePayment payment) =>
@@ -99,6 +104,7 @@ class ExpensePaymentModel {
         payeeName: payment.payeeName,
         reference: payment.reference,
         notes: payment.notes,
+        source: payment.source,
       );
 
   static DateTime paymentDateFix(DateTime dt) => dt;

@@ -347,6 +347,52 @@ class ExpenseRepository {
     return payments;
   }
 
+  Future<String> allocateExpenseNumber(String factoryId) {
+    return _generateExpenseNumber(factoryId);
+  }
+
+  /// Writes a fully paid expense + cash payment inside an outer transaction.
+  /// The caller must allocate [expense.id] and [expense.expenseNumber] first,
+  /// and apply the dashboard rollup after the transaction commits.
+  void writePaidExpense({
+    required Transaction transaction,
+    required Expense expense,
+    required String expensePaymentId,
+    DateTime? paymentDate,
+    String? paymentNotes,
+  }) {
+    final paid = expense.copyWith(
+      paidAmount: expense.amount,
+      dueAmount: 0,
+      paymentStatus: ExpensePaymentStatus.paid,
+    );
+    transaction.set(
+      collection.doc(expense.id),
+      ExpenseModel.fromEntity(paid).toFirestore(isCreate: true),
+    );
+
+    if (expense.amount <= 0) return;
+
+    final paymentModel = ExpensePaymentModel(
+      id: expensePaymentId,
+      factoryId: expense.factoryId,
+      expenseId: expense.id,
+      expenseNumber: expense.expenseNumber,
+      amount: expense.amount,
+      method: expense.paymentMethod,
+      paymentDate: paymentDate ?? expense.expenseDate,
+      createdAt: DateTime.now(),
+      supplierId: expense.supplierId,
+      payeeName: expense.payeeName,
+      notes: paymentNotes,
+      source: expense.source,
+    );
+    transaction.set(
+      paymentsCollection.doc(expensePaymentId),
+      paymentModel.toFirestore(isCreate: true),
+    );
+  }
+
   /// Failures propagate on purpose. The previous timestamp-based fallback hid
   /// outages by minting `EXP-<year>-<millis>`, which collides with the real
   /// series and produces duplicate expense numbers.

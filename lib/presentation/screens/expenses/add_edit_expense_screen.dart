@@ -183,6 +183,10 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
+      employeeId: existing?.employeeId,
+      wagePaymentId: existing?.wagePaymentId,
+      monthKey: existing?.monthKey,
+      source: existing?.source,
       createdAt: existing?.createdAt ?? DateTime.now(),
       updatedAt: existing?.updatedAt,
     );
@@ -201,11 +205,17 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
         );
   }
 
-  Future<void> _confirmDelete(BuildContext context, String expenseId) async {
+  Future<void> _confirmDelete(
+    BuildContext context, {
+    required String expenseId,
+    required bool postedFromWorkerWage,
+  }) async {
     final confirmed = await AppConfirmDialog.show(
       context,
       title: AppStrings.deleteExpenseTitle,
-      message: AppStrings.deleteExpenseMessage,
+      message: postedFromWorkerWage
+          ? AppStrings.deleteWorkerWageExpenseMessage
+          : AppStrings.deleteExpenseMessage,
       confirmLabel: AppStrings.delete,
       destructive: true,
     );
@@ -309,7 +319,12 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                 IconButton(
                   onPressed: isSaving
                       ? null
-                      : () => _confirmDelete(context, widget.expenseId!),
+                      : () => _confirmDelete(
+                            context,
+                            expenseId: widget.expenseId!,
+                            postedFromWorkerWage:
+                                expense?.isPostedFromWorkerWage ?? false,
+                          ),
                   icon: const Icon(Icons.delete_outline),
                   tooltip: AppStrings.delete,
                 ),
@@ -320,6 +335,51 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
             child: ListView(
               padding: const EdgeInsets.only(top: 12, bottom: 24),
               children: [
+                if (_isEditing &&
+                    expense != null &&
+                    expense.isPostedFromWorkerWage)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primaryContainer
+                            .withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .primary
+                              .withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.groups_outlined,
+                            size: 20,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              AppStrings.workerWageExpenseNote,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    fontSize: 11,
+                                    height: 1.35,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 // Outstanding Payment Banner (if editing an unpaid/partial purchase)
                 if (_isEditing && expense != null && expense.effectiveDueAmount > 0.005)
                   Padding(
