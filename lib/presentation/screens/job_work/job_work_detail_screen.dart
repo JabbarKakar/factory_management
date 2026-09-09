@@ -442,7 +442,6 @@ class _JobWorkDetailScreenState extends State<JobWorkDetailScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text(AppStrings.creditAppliedToLoad)),
     );
-    context.read<JobWorkFormBloc>().add(JobWorkFormLoadRequested(jobWorkId));
   }
 
   void _advanceStatus(BuildContext context, JobWorkStatus nextStatus) {

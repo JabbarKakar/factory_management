@@ -144,6 +144,21 @@ class PaymentRepository {
     return payments;
   }
 
+  Future<List<Payment>> getPaymentsForOrder({
+    required String factoryId,
+    required String orderId,
+  }) async {
+    final snapshot = await _collection
+        .where('factoryId', isEqualTo: factoryId)
+        .where('orderId', isEqualTo: orderId)
+        .get();
+    final payments = snapshot.docs
+        .map((doc) => PaymentModel.fromFirestore(doc.id, doc.data()).toEntity())
+        .toList();
+    payments.sort((a, b) => b.paymentDate.compareTo(a.paymentDate));
+    return payments;
+  }
+
   Stream<List<Payment>> watchPaymentsForInvoice({
     required String factoryId,
     required String invoiceId,
@@ -398,22 +413,17 @@ class PaymentRepository {
     required String invoiceId,
     required InvoiceType invoiceType,
     bool repair = true,
+    bool syncLedger = true,
   }) async {
     if (invoiceType == InvoiceType.jobWork) {
       final invoice = await _jobWorkInvoiceRepository.getInvoice(invoiceId);
       if (invoice == null) return;
 
       if (!repair) {
-        var containerId = invoice.jobWorkId;
-        final linkedLoadId = invoice.loadId?.trim();
-        if (linkedLoadId != null && linkedLoadId.isNotEmpty) {
-          final load = await _jobWorkLoadRepository.getLoad(linkedLoadId);
-          if (load != null && load.jobWorkId.trim().isNotEmpty) {
-            containerId = load.jobWorkId;
-          }
+        await _jobWorkLoadRepository.refreshContainerFromLoads(invoice.jobWorkId);
+        if (syncLedger) {
+          await _ledgerService?.syncCustomerBalance(invoice.customerId);
         }
-        await _jobWorkLoadRepository.refreshContainerFromLoads(containerId);
-        await _ledgerService?.syncCustomerBalance(invoice.customerId);
         return;
       }
 
@@ -642,19 +652,18 @@ class PaymentRepository {
       }
 
       // 1. Check if an advance payment document already exists for this order
-      final customerPayments = await getPaymentsForCustomer(
+      final existingForOrder = (await getPaymentsForOrder(
         factoryId: invoice.factoryId,
-        customerId: invoice.customerId,
-      );
-
-      final existingForOrder = customerPayments.where((p) =>
-          p.orderId == invoice.salesOrderId &&
-          p.status != PaymentStatus.voided).toList();
+        orderId: invoice.salesOrderId,
+      ))
+          .where((p) => p.status != PaymentStatus.voided)
+          .toList();
 
       if (existingForOrder.isNotEmpty) {
-        // Link any unlinked or stale invoiceId on these payments to this invoice
+        // Link unlinked rows only — never retarget a payment that already
+        // belongs to a different invoice.
         for (final p in existingForOrder) {
-          if (p.invoiceId != invoice.id) {
+          if (p.invoiceId.trim().isEmpty) {
             await _collection.doc(p.id).update({
               'invoiceId': invoice.id,
               'invoiceNumber': invoice.invoiceNumber,
@@ -715,20 +724,29 @@ class PaymentRepository {
     final order = await _jobWorkRepository.getJobWorkOrder(invoice.jobWorkId);
     if (order == null) return;
 
-    // Check if advance payments already exist for this JW or load
-    final customerPayments = await getPaymentsForCustomer(
+    final loadId = invoice.loadId?.trim() ?? '';
+    final orderPayments = await getPaymentsForOrder(
       factoryId: invoice.factoryId,
-      customerId: invoice.customerId,
+      orderId: invoice.jobWorkId,
     );
 
-    final existingForJob = customerPayments.where((p) =>
-        (p.orderId == invoice.jobWorkId ||
-            (invoice.loadId != null && p.loadId == invoice.loadId)) &&
-        p.status != PaymentStatus.voided).toList();
+    final existingForJob = orderPayments.where((p) {
+      if (p.status == PaymentStatus.voided) return false;
+      if (loadId.isNotEmpty) {
+        return p.loadId == loadId || p.invoiceId == invoice.id;
+      }
+      return true;
+    }).toList();
 
     if (existingForJob.isNotEmpty) {
       for (final p in existingForJob) {
-        if (p.invoiceId != invoice.id) {
+        final paymentLoadId = p.loadId?.trim() ?? '';
+        if (loadId.isNotEmpty &&
+            paymentLoadId.isNotEmpty &&
+            paymentLoadId != loadId) {
+          continue;
+        }
+        if (p.invoiceId.trim().isEmpty) {
           await _collection.doc(p.id).update({
             'invoiceId': invoice.id,
             'invoiceNumber': invoice.invoiceNumber,
@@ -999,9 +1017,12 @@ class PaymentRepository {
       invoiceId: invoiceId,
       invoiceType: InvoiceType.jobWork,
       repair: false,
+      syncLedger: !creditApplication,
     );
 
-    if (_notificationRepository != null && _scannerService != null) {
+    if (!creditApplication &&
+        _notificationRepository != null &&
+        _scannerService != null) {
       final updatedInvoice =
           await _jobWorkInvoiceRepository.getInvoice(invoiceId);
       if (updatedInvoice != null && updatedInvoice.dueAmount > 0) {
@@ -1260,15 +1281,10 @@ class PaymentRepository {
           factoryId: invoice.factoryId,
           jobWorkId: invoice.jobWorkId,
         );
-        final paymentSnap = await _collection
-            .where('factoryId', isEqualTo: invoice.factoryId)
-            .where('customerId', isEqualTo: invoice.customerId)
-            .get();
-        final payments = paymentSnap.docs
-            .map((doc) =>
-                PaymentModel.fromFirestore(doc.id, doc.data()).toEntity())
-            .where((payment) => payment.status != PaymentStatus.voided)
-            .toList();
+        final payments = await getPaymentsForOrder(
+          factoryId: invoice.factoryId,
+          orderId: invoice.jobWorkId,
+        );
         final financeMap =
             JobWorkContainerSyncHelper.calculatePerLoadFinanceMap(
           order: order,

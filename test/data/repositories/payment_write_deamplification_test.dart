@@ -169,5 +169,146 @@ void main() {
           await firestore.collection('jobWorkOrders').doc('jw-1').get();
       expect(afterSecond.data()?['updatedAt'], firstUpdatedAt);
     });
+
+    test('ensureInvoicePaidAmountRecorded does not retarget another load advance',
+        () async {
+      final firestore = FakeFirebaseFirestore();
+      final jobWork = JobWorkRepository(firestore: firestore);
+      final loads = JobWorkLoadRepository(
+        firestore: firestore,
+        jobWorkRepository: jobWork,
+      );
+      final payments = PaymentRepository(
+        firestore: firestore,
+        jobWorkInvoiceRepository: JobWorkInvoiceRepository(
+          firestore: firestore,
+          jobWorkRepository: jobWork,
+          loadRepository: loads,
+        ),
+        salesInvoiceRepository: SalesInvoiceRepository(
+          firestore: firestore,
+          salesOrderRepository: SalesOrderRepository(firestore: firestore),
+        ),
+        jobWorkRepository: jobWork,
+        jobWorkLoadRepository: loads,
+        salesOrderRepository: SalesOrderRepository(firestore: firestore),
+      );
+
+      Future<void> seedLoad({
+        required String loadId,
+        required String invoiceId,
+        required double advance,
+        required double charges,
+      }) async {
+        await firestore.collection('jobWorkLoads').doc(loadId).set({
+          'factoryId': factoryId,
+          'customerId': customerId,
+          'customerName': 'A',
+          'jobWorkNumber': 'JW-1',
+          'jobWorkId': 'jw-1',
+          'loadNumber': loadId,
+          'loadSequence': loadId == 'load-1' ? 1 : 2,
+          'status': 'ready',
+          'receivedDate': stamped,
+          'marbleVariety': 'White',
+          'blockCount': 1,
+          'totalTons': 1,
+          'cuttingStrategy': 'bridgeSaw',
+          'targetProduct': 'tiles',
+          'thickness': '18mm',
+          'finish': 'polished',
+          'pricingModel': 'perSqFt',
+          'agreedRate': 100,
+          'advanceReceived': advance,
+          'balanceDue': charges,
+          'paymentTerms': 'cash',
+          'createdAt': stamped,
+          'invoiceId': invoiceId,
+        });
+        await firestore.collection('jobWorkInvoices').doc(invoiceId).set({
+          'factoryId': factoryId,
+          'invoiceNumber': invoiceId,
+          'jobWorkId': 'jw-1',
+          'jobWorkNumber': 'JW-1',
+          'loadId': loadId,
+          'customerId': customerId,
+          'customerName': 'A',
+          'items': [
+            {'description': 'Cutting', 'amount': charges},
+          ],
+          'total': charges,
+          'paid': advance > 0 ? advance : 1,
+          'due': charges,
+          'status': 'partial',
+          'createdAt': stamped,
+          'updatedAt': stamped,
+        });
+      }
+
+      await firestore.collection('jobWorkOrders').doc('jw-1').set({
+        'factoryId': factoryId,
+        'customerId': customerId,
+        'customerName': 'A',
+        'jobWorkNumber': 'JW-1',
+        'status': 'invoiced',
+        'receivedDate': stamped,
+        'marbleVariety': 'White',
+        'blockCount': 1,
+        'totalTons': 1,
+        'cuttingStrategy': 'bridgeSaw',
+        'targetProduct': 'tiles',
+        'thickness': '18mm',
+        'finish': 'polished',
+        'pricingModel': 'perSqFt',
+        'agreedRate': 100,
+        'advanceReceived': 300000,
+        'balanceDue': 80000,
+        'paymentTerms': 'cash',
+        'createdAt': stamped,
+        'schemaVersion': JobWorkSchemaVersion.loadsAuthoritative,
+        'defaultLoadId': 'load-1',
+        'loadCount': 2,
+        'activeLoadCount': 2,
+        'summaryStatus': 'active',
+      });
+      await seedLoad(
+        loadId: 'load-1',
+        invoiceId: 'inv-1',
+        advance: 300000,
+        charges: 100000,
+      );
+      await seedLoad(
+        loadId: 'load-2',
+        invoiceId: 'inv-2',
+        advance: 0,
+        charges: 80000,
+      );
+      await firestore.collection('payments').doc('adv-1').set({
+        'factoryId': factoryId,
+        'customerId': customerId,
+        'customerName': 'A',
+        'invoiceId': 'inv-1',
+        'invoiceType': 'jobWork',
+        'invoiceNumber': 'inv-1',
+        'amount': 300000,
+        'appliedAmount': 300000,
+        'method': 'cash',
+        'date': stamped,
+        'isAdvance': true,
+        'orderId': 'jw-1',
+        'loadId': 'load-1',
+        'status': 'completed',
+        'createdAt': stamped,
+      });
+
+      await payments.ensureInvoicePaidAmountRecorded(
+        invoiceId: 'inv-2',
+        invoiceType: InvoiceType.jobWork,
+      );
+
+      final advance = await firestore.collection('payments').doc('adv-1').get();
+      expect(advance.data()?['invoiceId'], 'inv-1');
+      expect(advance.data()?['loadId'], 'load-1');
+    });
   });
 }

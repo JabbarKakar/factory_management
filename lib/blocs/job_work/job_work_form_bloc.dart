@@ -78,6 +78,7 @@ class JobWorkFormBloc extends Bloc<JobWorkFormEvent, JobWorkFormState> {
   List<Payment> _advancePayments = const [];
   final Map<String, List<Payment>> _paymentsByInvoiceId = {};
   Set<String> _watchedInvoiceIds = {};
+  final Set<String> _ensuredInvoiceIds = {};
   final Map<String, StreamSubscription<List<Payment>>> _paymentSubsByInvoice =
       {};
   List<QualityCheck> _factoryQualityChecks = const [];
@@ -134,6 +135,7 @@ class JobWorkFormBloc extends Bloc<JobWorkFormEvent, JobWorkFormState> {
     _factoryQualityChecks = const [];
     _paymentsByInvoiceId.clear();
     _watchedInvoiceIds = {};
+    _ensuredInvoiceIds.clear();
 
     try {
       final order = await _repository.getJobWorkOrder(event.jobWorkId);
@@ -292,6 +294,7 @@ class JobWorkFormBloc extends Bloc<JobWorkFormEvent, JobWorkFormState> {
     }
 
     for (final invoice in invoices) {
+      if (!_ensuredInvoiceIds.add(invoice.id)) continue;
       await _paymentRepository.ensureInvoicePaidAmountRecorded(
         invoiceId: invoice.id,
         invoiceType: InvoiceType.jobWork,

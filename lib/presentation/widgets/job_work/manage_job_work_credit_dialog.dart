@@ -151,8 +151,10 @@ class _ManageJobWorkCreditDialogState extends State<ManageJobWorkCreditDialog> {
 
     try {
       var invoice = _invoiceFor(load);
-      invoice ??=
-          await getIt<JobWorkInvoiceRepository>().generateFromLoad(load.id);
+      invoice ??= await getIt<JobWorkInvoiceRepository>().generateFromLoad(
+        load.id,
+        refreshContainer: false,
+      );
       await getIt<PaymentRepository>().applyCustomerCredit(
         invoiceId: invoice.id,
         invoiceType: InvoiceType.jobWork,

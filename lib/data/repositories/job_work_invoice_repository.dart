@@ -429,7 +429,10 @@ class JobWorkInvoiceRepository {
     return created ?? invoice;
   }
 
-  Future<JobWorkInvoice> generateFromLoad(String loadId) async {
+  Future<JobWorkInvoice> generateFromLoad(
+    String loadId, {
+    bool refreshContainer = true,
+  }) async {
     final load = await _loadRepository.getLoad(loadId);
     if (load == null || load.isVirtual) {
       throw StateError('Load not found.');
@@ -509,10 +512,11 @@ class JobWorkInvoiceRepository {
 
     await batch.commit();
 
-    await _loadRepository.refreshContainerFromLoads(order.id);
+    if (refreshContainer) {
+      await _loadRepository.refreshContainerFromLoads(order.id);
+    }
 
-    final created = await getInvoice(id);
-    return created ?? invoice;
+    return invoice;
   }
 
   Future<JobWorkInvoice> updateInvoiceDetails({

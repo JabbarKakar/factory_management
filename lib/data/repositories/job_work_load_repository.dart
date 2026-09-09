@@ -169,43 +169,6 @@ class JobWorkLoadRepository {
         .map((doc) => JobWorkLoadModel.fromFirestore(doc.id, doc.data()))
         .map((model) => model.toEntity())
         .toList();
-
-    // Self-healing: if any load has 0 advanceReceived, check if an advance payment exists for it
-    final zeroAdvanceLoads = loads.where((l) => l.advanceReceived <= 0).toList();
-    if (zeroAdvanceLoads.isNotEmpty) {
-      try {
-        final paymentsSnap = await _firestore
-            .collection('payments')
-            .where('factoryId', isEqualTo: factoryId)
-            .where('orderId', isEqualTo: jobWorkId)
-            .get();
-        final advancePayments = paymentsSnap.docs
-            .map((doc) => PaymentModel.fromFirestore(doc.id, doc.data()).toEntity())
-            .where((p) => p.isAdvance && p.loadId != null && p.loadId!.isNotEmpty)
-            .toList();
-
-        if (advancePayments.isNotEmpty) {
-          final advancesByLoadId = <String, double>{};
-          for (final p in advancePayments) {
-            advancesByLoadId[p.loadId!] =
-                (advancesByLoadId[p.loadId!] ?? 0.0) + p.amount;
-          }
-
-          for (var i = 0; i < loads.length; i++) {
-            final load = loads[i];
-            final advance = advancesByLoadId[load.id];
-            if (advance != null && advance > 0 && load.advanceReceived <= 0) {
-              loads[i] = load.copyWith(advanceReceived: advance);
-              _loads.doc(load.id).update({
-                'pricing.advanceReceived': advance,
-                'updatedAt': FieldValue.serverTimestamp(),
-              }).catchError((_) {});
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
     loads.sort((a, b) => a.loadSequence.compareTo(b.loadSequence));
     return loads;
   }
@@ -772,40 +735,34 @@ class JobWorkLoadRepository {
       return loadId != null && loadId.trim().isNotEmpty;
     }).toList();
 
+    // One payment query for this Job Work — do not scan the customer's
+    // entire payment history, and do not re-query per load invoice.
+    final orderPaymentsSnap = await _firestore
+        .collection('payments')
+        .where('factoryId', isEqualTo: order.factoryId)
+        .where('orderId', isEqualTo: order.id)
+        .get();
+    final orderPayments = orderPaymentsSnap.docs
+        .map((doc) => PaymentModel.fromFirestore(doc.id, doc.data()).toEntity())
+        .where((payment) => payment.status != PaymentStatus.voided)
+        .toList();
+
     for (final doc in loadInvoiceDocs) {
       final loadId = doc.data()['loadId'] as String;
       final load = loads.where((l) => l.id == loadId).firstOrNull;
       if (load != null) {
         final total = load.finalCuttingCharges;
-        
-        final paymentsSnap = await _firestore
-            .collection('payments')
-            .where('factoryId', isEqualTo: order.factoryId)
-            .where('invoiceId', isEqualTo: doc.id)
-            .get();
-        var paid = paymentsSnap.docs
-            .map((d) => d.data())
-            .fold<double>(
-              0.0,
-              (sum, data) => sum + PaymentModel.appliedFromFirestore(data),
-            );
-            
-        // Also include advance payments for this load (not linked to any invoice).
-        final advancePaymentsSnap = await _firestore
-            .collection('payments')
-            .where('factoryId', isEqualTo: order.factoryId)
-            .where('orderId', isEqualTo: order.id)
-            .get();
-        final advancePaid = advancePaymentsSnap.docs
-            .map((d) => PaymentModel.fromFirestore(d.id, d.data()).toEntity())
-            .where((p) =>
-                p.isAdvance &&
-                p.loadId == loadId &&
-                p.status != PaymentStatus.voided &&
-                !paymentsSnap.docs.any((existing) => existing.id == p.id))
-            .fold<double>(0.0, (sum, p) => sum + p.appliedAmount);
-        paid += advancePaid;
-        
+        final seen = <String>{};
+        var paid = 0.0;
+        for (final payment in orderPayments) {
+          final matchesInvoice = payment.invoiceId == doc.id;
+          final matchesAdvance =
+              payment.isAdvance && payment.loadId == loadId;
+          if (!matchesInvoice && !matchesAdvance) continue;
+          if (!seen.add(payment.id)) continue;
+          paid += payment.appliedAmount;
+        }
+
         final due = (total - paid).clamp(0.0, total).toDouble();
         final status = InvoiceStatus.fromAmounts(
           dueAmount: due,
@@ -870,41 +827,7 @@ class JobWorkLoadRepository {
           .map((doc) =>
               JobWorkInvoiceModel.fromFirestore(doc.id, doc.data()).toEntity())
           .toList();
-      final orderPaymentsSnap = await _firestore
-          .collection('payments')
-          .where('factoryId', isEqualTo: order.factoryId)
-          .where('orderId', isEqualTo: order.id)
-          .get();
-      final allPaymentEntities = orderPaymentsSnap.docs
-          .map((doc) => PaymentModel.fromFirestore(doc.id, doc.data()).toEntity())
-          .where((p) => p.status != PaymentStatus.voided)
-          .toList();
-
-      // Customer-scoped payments cover rows whose orderId is a legacy id
-      // or whose invoiceId is not in the jobWorkId invoice query.
-      final customerPaymentsSnap = await _firestore
-          .collection('payments')
-          .where('factoryId', isEqualTo: order.factoryId)
-          .where('customerId', isEqualTo: order.customerId)
-          .get();
-      final seen = allPaymentEntities.map((p) => p.id).toSet();
-      for (final doc in customerPaymentsSnap.docs) {
-        final payment =
-            PaymentModel.fromFirestore(doc.id, doc.data()).toEntity();
-        if (payment.status == PaymentStatus.voided || seen.contains(payment.id)) {
-          continue;
-        }
-        if (!JobWorkContainerSyncHelper.paymentBelongsToJobWork(
-          payment: payment,
-          order: order,
-          loads: loads,
-          invoices: allInvoices,
-        )) {
-          continue;
-        }
-        allPaymentEntities.add(payment);
-        seen.add(payment.id);
-      }
+      final allPaymentEntities = List<Payment>.from(orderPayments);
 
       final financeMap = JobWorkContainerSyncHelper.calculatePerLoadFinanceMap(
         order: order,
