@@ -544,7 +544,10 @@ void setupDependencies() {
     () => ExpenseFormBloc(repository: getIt<ExpenseRepository>()),
   );
   getIt.registerFactory<ExpenseDetailBloc>(
-    () => ExpenseDetailBloc(repository: getIt<ExpenseRepository>()),
+    () => ExpenseDetailBloc(
+      repository: getIt<ExpenseRepository>(),
+      salaryRepository: getIt<EmployeeSalaryRepository>(),
+    ),
   );
   getIt.registerFactory<PlReportBloc>(
     () => PlReportBloc(

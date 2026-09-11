@@ -1,5 +1,6 @@
 import 'package:factory_management/data/models/expense_model.dart';
 import 'package:factory_management/data/models/expense_payment_model.dart';
+import 'package:factory_management/data/repositories/expense_repository.dart';
 import 'package:factory_management/domain/entities/expense.dart';
 import 'package:factory_management/domain/entities/expense_payment.dart';
 import 'package:factory_management/domain/enums/expense_enums.dart';
@@ -189,6 +190,17 @@ void main() {
       expect(increased.paidAmount, 5000);
       expect(increased.effectiveDueAmount, 7000);
       expect(increased.paymentStatus, ExpensePaymentStatus.partiallyPaid);
+    });
+
+    test('monthly wage expense ids are stable per worker and month', () {
+      expect(
+        ExpenseRepository.monthlyWageExpenseId('emp-1', '2026-09'),
+        'wage_emp-1_2026-09',
+      );
+      expect(
+        ExpenseRepository.wageExpensePaymentId('pay-1'),
+        'wagepay_pay-1',
+      );
     });
 
     test('ExpensePayment locks worker-wage sourced rows', () {

@@ -147,7 +147,8 @@ class ExpenseListTile extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (expense.effectiveDueAmount > 0.005)
+                              if (expense.effectiveDueAmount > 0.005 &&
+                                  !expense.isPostedFromWorkerWage)
                                 InkWell(
                                   onTap: () {
                                     RecordExpensePaymentDialog.show(

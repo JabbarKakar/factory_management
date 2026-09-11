@@ -45,6 +45,8 @@ class EmployeeSalaryBloc
   StreamSubscription<MonthlyLedger?>? _ledgerSubscription;
   StreamSubscription<List<WagePayment>>? _paymentsSubscription;
   bool _ensureInFlight = false;
+  String? _syncedWageExpenseKey;
+  bool _wageExpenseSyncInFlight = false;
 
   Future<void> _onWatchStarted(
     EmployeeSalaryWatchStarted event,
@@ -188,6 +190,7 @@ class EmployeeSalaryBloc
         clearLedger: event.ledger == null,
       ),
     );
+    _syncWageExpenseIfNeeded();
   }
 
   void _onPaymentsUpdated(
@@ -203,6 +206,7 @@ class EmployeeSalaryBloc
             : state.status,
       ),
     );
+    _syncWageExpenseIfNeeded();
   }
 
   void _onPaymentsFailed(
@@ -385,6 +389,33 @@ class EmployeeSalaryBloc
         clearSnackbar: true,
       ),
     );
+  }
+
+  void _syncWageExpenseIfNeeded() {
+    final employee = state.employee;
+    final monthKey = state.monthKey;
+    final ledger = state.ledger;
+    if (employee == null ||
+        monthKey == null ||
+        monthKey.isEmpty ||
+        ledger == null) {
+      return;
+    }
+
+    final key =
+        '${employee.id}:$monthKey:${ledger.totalPayable}:${ledger.totalPaid}';
+    if (_syncedWageExpenseKey == key || _wageExpenseSyncInFlight) return;
+
+    _wageExpenseSyncInFlight = true;
+    _salaryRepository
+        .reconcileMonthlyWageExpense(
+          employeeId: employee.id,
+          monthKey: monthKey,
+        )
+        .whenComplete(() {
+      _wageExpenseSyncInFlight = false;
+      _syncedWageExpenseKey = key;
+    });
   }
 
   Future<void> _cancelWatches() async {

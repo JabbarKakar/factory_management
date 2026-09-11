@@ -158,8 +158,9 @@ class ExpenseDetailScreen extends StatelessWidget {
         final canEdit = context.userCanEdit(AppModule.expenses);
         final canDelete = context.userCanDelete(AppModule.expenses);
         final isDeleting = state.status == ExpenseDetailStatus.deleting;
-        final canRecord =
-            canEdit && expense.effectiveDueAmount > 0.005;
+        final canRecord = canEdit &&
+            !expense.isPostedFromWorkerWage &&
+            expense.effectiveDueAmount > 0.005;
         final canCorrectPayments = canEdit && state.payments.isNotEmpty;
         final hasOptionalDetails =
             (expense.payeeName != null &&

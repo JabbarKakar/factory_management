@@ -826,7 +826,7 @@ abstract final class AppStrings {
   static const String deleteWorkerWageExpenseMessage =
       'This was posted from a worker wage payment. Deleting it removes it from Expenses, P&L, and dashboard, but the installment stays on the worker ledger.';
   static const String workerWageExpenseNote =
-      'Posted automatically from a worker wage payment. It is included in This Month, All Time, P&L, and dashboard totals.';
+      'This is the monthly wage bill for this worker. Total follows the salary due on Worker Details; paid and payment history follow wage installments. Record further payments from Worker Details.';
   static const String workerWageExpenseChip = 'Worker wage';
   static const String searchExpenses = 'Search description, payee, bill #...';
   static const String noExpensesYet = 'No expenses recorded yet';

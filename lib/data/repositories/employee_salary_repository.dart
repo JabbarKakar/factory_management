@@ -5,12 +5,15 @@ import '../../core/observability/tracked_firestore.dart';
 import '../../core/utils/date_keys.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/expense.dart';
+import '../../domain/entities/expense_payment.dart';
 import '../../domain/entities/monthly_ledger.dart';
 import '../../domain/entities/wage_payment.dart';
 import '../../domain/enums/expense_enums.dart';
 import '../../domain/enums/invoice_enums.dart';
 import '../../domain/enums/labour_enums.dart';
 import '../models/employee_model.dart';
+import '../models/expense_model.dart';
+import '../models/expense_payment_model.dart';
 import '../models/monthly_ledger_model.dart';
 import '../models/wage_payment_model.dart';
 import '../services/dashboard_rollup_service.dart';
@@ -87,6 +90,26 @@ class EmployeeSalaryRepository {
       ledgers.sort((a, b) => b.id.compareTo(a.id));
       return ledgers;
     });
+  }
+
+  Future<List<WagePayment>> getPayments({
+    required String employeeId,
+    required String monthKey,
+    required String factoryId,
+  }) async {
+    final snapshot = await _payments(employeeId: employeeId, monthKey: monthKey)
+        .where('factoryId', isEqualTo: factoryId)
+        .get();
+    final payments = snapshot.docs
+        .map((doc) => WagePaymentModel.fromFirestore(doc.id, doc.data()))
+        .map((model) => model.toEntity())
+        .toList();
+    payments.sort((a, b) {
+      final byDate = a.paymentDate.compareTo(b.paymentDate);
+      if (byDate != 0) return byDate;
+      return a.createdAt.compareTo(b.createdAt);
+    });
+    return payments;
   }
 
   Stream<List<WagePayment>> watchPayments({
@@ -191,13 +214,25 @@ class EmployeeSalaryRepository {
     final billableDays = await _billableDaysFor(employee, monthKey);
     final method = PaymentMethod.fromString(paymentMethod);
     final paymentId = _uuid.v4();
-    final expenseId = _uuid.v4();
-    final expensePaymentId = _uuid.v4();
     final when = paymentDate ?? DateTime.now();
     final trimmedNotes = notes?.trim().isEmpty ?? true ? null : notes!.trim();
-    final expenseNumber = await _expenseRepository.allocateExpenseNumber(
-      employee.factoryId,
+    final existingInstallments = await getPayments(
+      employeeId: employeeId,
+      monthKey: monthKey,
+      factoryId: employee.factoryId,
     );
+    final expenseId = await _resolveMonthlyWageExpenseId(
+      employeeId: employeeId,
+      monthKey: monthKey,
+      factoryId: employee.factoryId,
+      installments: existingInstallments,
+    );
+    final existingExpense = await _expenseRepository.getExpense(expenseId);
+    final expenseNumber = existingExpense != null &&
+            existingExpense.expenseNumber.isNotEmpty
+        ? existingExpense.expenseNumber
+        : await _expenseRepository.allocateExpenseNumber(employee.factoryId);
+    final expensePaymentId = ExpenseRepository.wageExpensePaymentId(paymentId);
 
     final posted = await _firestore.runTransaction<(WagePayment, Expense)>(
       (transaction) async {
@@ -205,9 +240,11 @@ class EmployeeSalaryRepository {
       final ledgerRef = _ledgers(employeeId).doc(monthKey);
       final paymentRef =
           _payments(employeeId: employeeId, monthKey: monthKey).doc(paymentId);
+      final expenseRef = _expenseRepository.collection.doc(expenseId);
 
       final employeeSnap = await transaction.get(employeeRef);
       final ledgerSnap = await transaction.get(ledgerRef);
+      final expenseSnap = await transaction.get(expenseRef);
 
       if (!employeeSnap.exists || employeeSnap.data() == null) {
         throw StateError('Worker not found.');
@@ -305,39 +342,69 @@ class EmployeeSalaryRepository {
       );
 
       final monthLabel = DateKeys.monthLabel(monthKey);
+      final previousExpense = expenseSnap.exists && expenseSnap.data() != null
+          ? ExpenseModel.fromFirestore(
+              expenseSnap.id,
+              expenseSnap.data()!,
+            ).toEntity()
+          : existingExpense;
       final expense = Expense(
         id: expenseId,
         expenseNumber: expenseNumber,
         factoryId: liveEmployee.factoryId,
-        expenseDate: when,
+        expenseDate: previousExpense?.expenseDate ?? when,
         category: ExpenseCategory.labourWages,
         description: 'Wage · ${liveEmployee.fullName} · $monthLabel',
-        amount: roundedAmount,
+        amount: ledger.totalPayable,
         paymentMethod: method,
-        paidAmount: roundedAmount,
-        dueAmount: 0,
-        paymentStatus: ExpensePaymentStatus.paid,
+        paidAmount: newPaid,
+        dueAmount: remaining.clamp(0.0, double.infinity),
+        paymentStatus: ExpensePaymentStatus.fromAmounts(
+          totalAmount: ledger.totalPayable,
+          paidAmount: newPaid,
+        ),
         payeeName: liveEmployee.fullName,
         notes: trimmedNotes,
         employeeId: employeeId,
         wagePaymentId: paymentId,
         monthKey: monthKey,
         source: ExpenseSources.employeeWage,
-        createdAt: DateTime.now(),
+        createdAt: previousExpense?.createdAt ?? DateTime.now(),
       );
-      _expenseRepository.writePaidExpense(
+      _expenseRepository.upsertExpenseInTransaction(
         transaction: transaction,
         expense: expense,
-        expensePaymentId: expensePaymentId,
-        paymentDate: when,
-        paymentNotes: trimmedNotes,
+        isCreate: previousExpense == null,
+      );
+      _expenseRepository.upsertExpensePaymentInTransaction(
+        transaction: transaction,
+        payment: ExpensePayment(
+          id: expensePaymentId,
+          factoryId: liveEmployee.factoryId,
+          expenseId: expenseId,
+          expenseNumber: expenseNumber,
+          amount: roundedAmount,
+          method: method,
+          paymentDate: when,
+          createdAt: DateTime.now(),
+          payeeName: liveEmployee.fullName,
+          notes: trimmedNotes,
+          source: ExpenseSources.employeeWage,
+        ),
       );
 
       return (payment, expense);
     });
 
     await applyDashboardRollup(
-      (service) => service.applyExpense(expense: posted.$2),
+      (service) => service.applyExpense(
+        expense: posted.$2,
+        previous: existingExpense,
+      ),
+    );
+    await reconcileMonthlyWageExpense(
+      employeeId: employeeId,
+      monthKey: monthKey,
     );
     return posted.$1;
   }
@@ -404,6 +471,10 @@ class EmployeeSalaryRepository {
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
+    await reconcileMonthlyWageExpense(
+      employeeId: employeeId,
+      monthKey: monthKey,
+    );
   }
 
   Future<MonthlyLedger> closeMonthlyCycle({
@@ -565,6 +636,180 @@ class EmployeeSalaryRepository {
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
+  }
+
+  Future<void> reconcileMonthlyWageExpense({
+    required String employeeId,
+    required String monthKey,
+  }) async {
+    final employee = await _employeeRepository.getEmployee(employeeId);
+    if (employee == null) return;
+
+    final ledger = await getLedger(employeeId: employeeId, monthKey: monthKey);
+    if (ledger == null) return;
+    if (ledger.totalPayable <= 0.005 && ledger.totalPaid <= 0.005) return;
+
+    final installments = await getPayments(
+      employeeId: employeeId,
+      monthKey: monthKey,
+      factoryId: employee.factoryId,
+    );
+    final expenseId = await _resolveMonthlyWageExpenseId(
+      employeeId: employeeId,
+      monthKey: monthKey,
+      factoryId: employee.factoryId,
+      installments: installments,
+    );
+
+    final relatedIds = <String>{
+      expenseId,
+      ExpenseRepository.monthlyWageExpenseId(employeeId, monthKey),
+      for (final payment in installments)
+        if (payment.expenseId != null && payment.expenseId!.trim().isNotEmpty)
+          payment.expenseId!.trim(),
+    };
+    final related = <Expense>[];
+    for (final id in relatedIds) {
+      final expense = await _expenseRepository.getExpense(id);
+      if (expense == null) continue;
+      if (expense.employeeId != null &&
+          expense.employeeId!.isNotEmpty &&
+          expense.employeeId != employeeId) {
+        continue;
+      }
+      related.add(expense);
+    }
+
+    Expense? canonical;
+    for (final expense in related) {
+      if (expense.id == expenseId) {
+        canonical = expense;
+        break;
+      }
+    }
+    canonical ??= related.isEmpty ? null : related.first;
+    final canonicalId = canonical?.id ?? expenseId;
+
+    final monthLabel = DateKeys.monthLabel(monthKey);
+    final sortedInstallments = [...installments]
+      ..sort((a, b) => a.paymentDate.compareTo(b.paymentDate));
+    final expenseDate = sortedInstallments.isNotEmpty
+        ? sortedInstallments.first.paymentDate
+        : DateKeys.monthStart(monthKey);
+    final latestMethod = sortedInstallments.isNotEmpty
+        ? sortedInstallments.last.paymentMethod
+        : PaymentMethod.cash;
+    final expenseNumber =
+        canonical != null && canonical.expenseNumber.isNotEmpty
+            ? canonical.expenseNumber
+            : await _expenseRepository.allocateExpenseNumber(employee.factoryId);
+
+    final paid = ledger.totalPaid;
+    final amount = ledger.totalPayable;
+    final target = Expense(
+      id: canonicalId,
+      expenseNumber: expenseNumber,
+      factoryId: employee.factoryId,
+      expenseDate: canonical?.expenseDate ?? expenseDate,
+      category: ExpenseCategory.labourWages,
+      description: 'Wage · ${employee.fullName} · $monthLabel',
+      amount: amount,
+      paymentMethod: latestMethod,
+      paidAmount: paid,
+      dueAmount: (amount - paid).clamp(0.0, double.infinity),
+      paymentStatus: ExpensePaymentStatus.fromAmounts(
+        totalAmount: amount,
+        paidAmount: paid,
+      ),
+      payeeName: employee.fullName,
+      employeeId: employeeId,
+      wagePaymentId:
+          sortedInstallments.isEmpty ? null : sortedInstallments.last.id,
+      monthKey: monthKey,
+      source: ExpenseSources.employeeWage,
+      createdAt: canonical?.createdAt ?? DateTime.now(),
+    );
+
+    final previous = await _expenseRepository.getExpense(canonicalId);
+    if (previous == null) {
+      await _expenseRepository.collection.doc(canonicalId).set(
+            ExpenseModel.fromEntity(target).toFirestore(isCreate: true),
+          );
+    } else {
+      await _expenseRepository.collection.doc(canonicalId).set(
+            ExpenseModel.fromEntity(target).toFirestore(),
+            SetOptions(merge: true),
+          );
+    }
+    await applyDashboardRollup(
+      (service) => service.applyExpense(expense: target, previous: previous),
+    );
+
+    final keepPaymentIds = <String>{};
+    for (final installment in installments) {
+      final paymentId =
+          ExpenseRepository.wageExpensePaymentId(installment.id);
+      keepPaymentIds.add(paymentId);
+      await _expenseRepository.paymentsCollection.doc(paymentId).set(
+            ExpensePaymentModel.fromEntity(
+              ExpensePayment(
+                id: paymentId,
+                factoryId: employee.factoryId,
+                expenseId: canonicalId,
+                expenseNumber: expenseNumber,
+                amount: installment.amount,
+                method: installment.paymentMethod,
+                paymentDate: installment.paymentDate,
+                createdAt: installment.createdAt,
+                payeeName: employee.fullName,
+                notes: installment.notes,
+                source: ExpenseSources.employeeWage,
+              ),
+            ).toFirestore(isCreate: true),
+            SetOptions(merge: true),
+          );
+      if (installment.expenseId != canonicalId) {
+        await _payments(employeeId: employeeId, monthKey: monthKey)
+            .doc(installment.id)
+            .set({'expenseId': canonicalId}, SetOptions(merge: true));
+      }
+    }
+
+    final currentPayments = await _expenseRepository.getExpensePayments(
+      factoryId: employee.factoryId,
+      expenseId: canonicalId,
+    );
+    for (final payment in currentPayments) {
+      if (keepPaymentIds.contains(payment.id)) continue;
+      await _expenseRepository.paymentsCollection.doc(payment.id).delete();
+    }
+
+    for (final duplicate in related) {
+      if (duplicate.id == canonicalId) continue;
+      await _expenseRepository.deleteExpense(duplicate.id);
+    }
+  }
+
+  Future<String> _resolveMonthlyWageExpenseId({
+    required String employeeId,
+    required String monthKey,
+    required String factoryId,
+    required List<WagePayment> installments,
+  }) async {
+    final deterministic =
+        ExpenseRepository.monthlyWageExpenseId(employeeId, monthKey);
+    final deterministicExpense =
+        await _expenseRepository.getExpense(deterministic);
+    if (deterministicExpense != null) return deterministic;
+
+    for (final installment in installments) {
+      final linkedId = installment.expenseId?.trim() ?? '';
+      if (linkedId.isEmpty) continue;
+      final linked = await _expenseRepository.getExpense(linkedId);
+      if (linked != null) return linked.id;
+    }
+
+    return deterministic;
   }
 
   Future<double> _billableDaysFor(Employee employee, String monthKey) async {

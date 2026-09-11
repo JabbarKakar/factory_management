@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../data/repositories/employee_salary_repository.dart';
 import '../../data/repositories/expense_repository.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_payment.dart';
@@ -11,8 +12,11 @@ part 'expense_detail_event.dart';
 part 'expense_detail_state.dart';
 
 class ExpenseDetailBloc extends Bloc<ExpenseDetailEvent, ExpenseDetailState> {
-  ExpenseDetailBloc({required ExpenseRepository repository})
-      : _repository = repository,
+  ExpenseDetailBloc({
+    required ExpenseRepository repository,
+    EmployeeSalaryRepository? salaryRepository,
+  })  : _repository = repository,
+        _salaryRepository = salaryRepository,
         super(const ExpenseDetailState()) {
     on<ExpenseDetailWatchStarted>(_onWatchStarted);
     on<ExpenseDetailWatchStopped>(_onWatchStopped);
@@ -23,9 +27,12 @@ class ExpenseDetailBloc extends Bloc<ExpenseDetailEvent, ExpenseDetailState> {
   }
 
   final ExpenseRepository _repository;
+  final EmployeeSalaryRepository? _salaryRepository;
   StreamSubscription<Expense?>? _expenseSubscription;
   StreamSubscription<List<ExpensePayment>>? _paymentsSubscription;
   String? _paymentsWatchKey;
+  String? _syncedWageExpenseKey;
+  bool _wageExpenseSyncInFlight = false;
 
   Future<void> _onWatchStarted(
     ExpenseDetailWatchStarted event,
@@ -119,6 +126,29 @@ class ExpenseDetailBloc extends Bloc<ExpenseDetailEvent, ExpenseDetailState> {
       ),
     );
     _watchPayments(event.expense!);
+    _syncWageExpenseIfNeeded(event.expense!);
+  }
+
+  void _syncWageExpenseIfNeeded(Expense expense) {
+    final salaryRepository = _salaryRepository;
+    if (salaryRepository == null || !expense.isPostedFromWorkerWage) return;
+    final employeeId = expense.employeeId?.trim() ?? '';
+    final monthKey = expense.monthKey?.trim() ?? '';
+    if (employeeId.isEmpty || monthKey.isEmpty) return;
+
+    final key = '$employeeId:$monthKey';
+    if (_syncedWageExpenseKey == key || _wageExpenseSyncInFlight) return;
+
+    _wageExpenseSyncInFlight = true;
+    salaryRepository
+        .reconcileMonthlyWageExpense(
+          employeeId: employeeId,
+          monthKey: monthKey,
+        )
+        .whenComplete(() {
+      _wageExpenseSyncInFlight = false;
+      _syncedWageExpenseKey = key;
+    });
   }
 
   void _watchPayments(Expense expense) {

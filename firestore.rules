@@ -224,9 +224,7 @@ service cloud.firestore {
     function isLabourWageExpenseWrite() {
       return canWriteLabour() &&
         request.resource.data.category == 'labourWages' &&
-        request.resource.data.source == 'employeeWage' &&
-        request.resource.data.wagePaymentId is string &&
-        request.resource.data.wagePaymentId.size() > 0;
+        request.resource.data.source == 'employeeWage';
     }
 
     function isLabourWageExpensePaymentWrite() {

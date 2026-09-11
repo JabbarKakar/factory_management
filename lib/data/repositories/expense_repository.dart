@@ -541,6 +541,42 @@ class ExpenseRepository {
     return _generateExpenseNumber(factoryId);
   }
 
+  static String monthlyWageExpenseId(String employeeId, String monthKey) {
+    return 'wage_${employeeId}_$monthKey';
+  }
+
+  static String wageExpensePaymentId(String wagePaymentId) {
+    return 'wagepay_$wagePaymentId';
+  }
+
+  void upsertExpenseInTransaction({
+    required Transaction transaction,
+    required Expense expense,
+    required bool isCreate,
+  }) {
+    final data = ExpenseModel.fromEntity(expense).toFirestore(isCreate: isCreate);
+    if (isCreate) {
+      transaction.set(collection.doc(expense.id), data);
+      return;
+    }
+    transaction.set(
+      collection.doc(expense.id),
+      data,
+      SetOptions(merge: true),
+    );
+  }
+
+  void upsertExpensePaymentInTransaction({
+    required Transaction transaction,
+    required ExpensePayment payment,
+  }) {
+    transaction.set(
+      paymentsCollection.doc(payment.id),
+      ExpensePaymentModel.fromEntity(payment).toFirestore(isCreate: true),
+      SetOptions(merge: true),
+    );
+  }
+
   /// Writes a fully paid expense + cash payment inside an outer transaction.
   /// The caller must allocate [expense.id] and [expense.expenseNumber] first,
   /// and apply the dashboard rollup after the transaction commits.
