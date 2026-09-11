@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../enums/expense_enums.dart';
 import '../enums/invoice_enums.dart';
 
 class ExpensePayment extends Equatable {
@@ -32,6 +33,8 @@ class ExpensePayment extends Equatable {
   final String? reference;
   final String? notes;
   final String? source;
+
+  bool get isPostedFromWorkerWage => source == ExpenseSources.employeeWage;
 
   ExpensePayment copyWith({
     String? id,

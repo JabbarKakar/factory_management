@@ -137,5 +137,86 @@ void main() {
       expect(roundTrip.method, PaymentMethod.bankTransfer);
       expect(roundTrip.reference, 'TRX-12345');
     });
+
+    test('withPaidAmount recalculates due and payment status', () {
+      final expense = Expense(
+        id: 'exp-4',
+        expenseNumber: 'EXP-2026-0004',
+        factoryId: 'factory-1',
+        expenseDate: DateTime(2026, 2, 1),
+        category: ExpenseCategory.fuel,
+        description: 'Diesel',
+        amount: 10000,
+        paymentMethod: PaymentMethod.cash,
+        paidAmount: 10000,
+        dueAmount: 0,
+        paymentStatus: ExpensePaymentStatus.paid,
+        createdAt: DateTime(2026, 2, 1),
+      );
+
+      final afterDelete = expense.withPaidAmount(4000);
+      expect(afterDelete.paidAmount, 4000);
+      expect(afterDelete.effectiveDueAmount, 6000);
+      expect(afterDelete.paymentStatus, ExpensePaymentStatus.partiallyPaid);
+
+      final unpaid = expense.withPaidAmount(0);
+      expect(unpaid.isUnpaid, isTrue);
+      expect(unpaid.effectiveDueAmount, 10000);
+
+      final stillPaid = expense.withPaidAmount(10000);
+      expect(stillPaid.isFullyPaid, isTrue);
+      expect(stillPaid.effectiveDueAmount, 0);
+    });
+
+    test('withPaidAmount keeps paid totals when the bill amount changes', () {
+      final expense = Expense(
+        id: 'exp-5',
+        expenseNumber: 'EXP-2026-0005',
+        factoryId: 'factory-1',
+        expenseDate: DateTime(2026, 2, 1),
+        category: ExpenseCategory.electricity,
+        description: 'Bill correction',
+        amount: 8000,
+        paymentMethod: PaymentMethod.cash,
+        paidAmount: 5000,
+        dueAmount: 3000,
+        paymentStatus: ExpensePaymentStatus.partiallyPaid,
+        createdAt: DateTime(2026, 2, 1),
+      );
+
+      final increased = expense.copyWith(amount: 12000).withPaidAmount(5000);
+      expect(increased.amount, 12000);
+      expect(increased.paidAmount, 5000);
+      expect(increased.effectiveDueAmount, 7000);
+      expect(increased.paymentStatus, ExpensePaymentStatus.partiallyPaid);
+    });
+
+    test('ExpensePayment locks worker-wage sourced rows', () {
+      final payment = ExpensePayment(
+        id: 'pay-wage',
+        factoryId: 'factory-1',
+        expenseId: 'exp-wage',
+        expenseNumber: 'EXP-2026-0100',
+        amount: 15000,
+        method: PaymentMethod.cash,
+        paymentDate: DateTime(2026, 2, 1),
+        createdAt: DateTime(2026, 2, 1),
+        source: ExpenseSources.employeeWage,
+      );
+
+      expect(payment.isPostedFromWorkerWage, isTrue);
+
+      final regular = ExpensePayment(
+        id: 'pay-regular',
+        factoryId: 'factory-1',
+        expenseId: 'exp-wage',
+        expenseNumber: 'EXP-2026-0100',
+        amount: 15000,
+        method: PaymentMethod.cash,
+        paymentDate: DateTime(2026, 2, 1),
+        createdAt: DateTime(2026, 2, 1),
+      );
+      expect(regular.isPostedFromWorkerWage, isFalse);
+    });
   });
 }

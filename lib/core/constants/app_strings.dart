@@ -839,6 +839,19 @@ abstract final class AppStrings {
   static const String monthToDate = 'Month to Date';
   static const String allCategories = 'All';
   static const String expenseDetails = 'Expense Details';
+  static const String expenseNotFound = 'Expense not found';
+  static const String expenseDetailsLoadError =
+      'Could not load expense details.';
+  static const String deleteExpensePaymentMessage =
+      'This payment will be removed and the remaining balance due will be recalculated.';
+  static const String workerWagePaymentLockedNote =
+      'Posted from a worker wage installment. Edit or delete it from the worker ledger.';
+  static const String expenseLegacyPaidWithoutPayments =
+      'This expense is marked paid, but no individual payment entries were recorded.';
+  static const String expenseAmountBelowPaid =
+      'Total amount cannot be less than the amount already paid.';
+  static const String workerWageAmountLockedNote =
+      'The amount for a worker-wage expense cannot be changed here.';
   static const String optionalDetails = 'Optional Details';
   static const String expenseDate = 'Expense Date';
   static const String expenseCategory = 'Category';

@@ -243,7 +243,7 @@ class _ExpenseListPane extends StatelessWidget {
               return ExpenseListTile(
                 expense: expense,
                 onTap: () => context.push(
-                  RoutePaths.expenseEdit(expense.id),
+                  RoutePaths.expenseDetail(expense.id),
                 ),
               );
             },

@@ -185,6 +185,8 @@ abstract final class RoutePaths {
     return Uri(path: expensesAdd, queryParameters: query).toString();
   }
 
+  static String expenseDetail(String id) => '/expenses/$id';
+
   static String expenseEdit(String id) => '/expenses/$id/edit';
   static const String plReport = '/financial/pl';
   static const String reportsHub = '/financial/reports';

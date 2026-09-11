@@ -82,6 +82,13 @@ class ExpenseRepository {
     return ExpenseModel.fromFirestore(doc.id, doc.data()!).toEntity();
   }
 
+  Stream<Expense?> watchExpense(String id) {
+    return collection.doc(id).snapshots().map((doc) {
+      if (!doc.exists || doc.data() == null) return null;
+      return ExpenseModel.fromFirestore(doc.id, doc.data()!).toEntity();
+    });
+  }
+
   Future<Expense> createExpense(
     Expense expense, {
     bool isPaidNow = false,
@@ -184,10 +191,22 @@ class ExpenseRepository {
 
   Future<void> updateExpense(Expense expense) async {
     final previous = await getExpense(expense.id);
-    final model = ExpenseModel.fromEntity(expense);
+    if (previous == null) {
+      throw StateError('Expense not found.');
+    }
+
+    if (expense.amount + 0.005 < previous.paidAmount) {
+      throw StateError(
+        'Total amount cannot be less than the amount already paid '
+        '(${previous.paidAmount.toStringAsFixed(0)} PKR).',
+      );
+    }
+
+    final settled = expense.withPaidAmount(previous.paidAmount);
+    final model = ExpenseModel.fromEntity(settled);
     await collection.doc(expense.id).update(model.toFirestore());
     await applyDashboardRollup(
-      (service) => service.applyExpense(expense: expense, previous: previous),
+      (service) => service.applyExpense(expense: settled, previous: previous),
     );
   }
 
@@ -196,10 +215,16 @@ class ExpenseRepository {
     final batch = _firestore.batch();
     batch.delete(collection.doc(id));
 
-    // Delete linked expense payments
-    final payments = await paymentsCollection
-        .where('expenseId', isEqualTo: id)
-        .get();
+    // Delete linked expense payments. Factory scope is required so the
+    // list query satisfies same-factory security rules.
+    Query<Map<String, dynamic>> paymentsQuery =
+        paymentsCollection.where('expenseId', isEqualTo: id);
+    if (previous != null) {
+      paymentsQuery = paymentsCollection
+          .where('factoryId', isEqualTo: previous.factoryId)
+          .where('expenseId', isEqualTo: id);
+    }
+    final payments = await paymentsQuery.get();
     for (final doc in payments.docs) {
       batch.delete(doc.reference);
     }
@@ -293,27 +318,192 @@ class ExpenseRepository {
     return payment;
   }
 
-  Stream<List<ExpensePayment>> watchExpensePayments(String expenseId) {
-    return paymentsCollection
-        .where('expenseId', isEqualTo: expenseId)
-        .snapshots()
-        .map((snapshot) {
-          final payments = snapshot.docs
-              .map((doc) =>
-                  ExpensePaymentModel.fromFirestore(doc.id, doc.data())
-                      .toEntity())
-              .toList();
-          payments.sort((a, b) => b.paymentDate.compareTo(a.paymentDate));
-          return payments;
-        });
+  Future<ExpensePayment?> getExpensePayment(String id) async {
+    final doc = await paymentsCollection.doc(id).get();
+    if (!doc.exists || doc.data() == null) return null;
+    return ExpensePaymentModel.fromFirestore(doc.id, doc.data()!).toEntity();
   }
 
-  Future<List<ExpensePayment>> getExpensePayments(String expenseId) async {
-    final snapshot =
-        await paymentsCollection.where('expenseId', isEqualTo: expenseId).get();
+  Future<ExpensePayment> updateExpensePayment({
+    required String paymentId,
+    required double amount,
+    required PaymentMethod method,
+    required DateTime paymentDate,
+    String? reference,
+    String? notes,
+  }) async {
+    if (amount <= 0) {
+      throw StateError('Payment amount must be greater than zero.');
+    }
+
+    return _firestore.runTransaction<ExpensePayment>((transaction) async {
+      final paymentDocRef = paymentsCollection.doc(paymentId);
+      final paymentSnapshot = await transaction.get(paymentDocRef);
+      if (!paymentSnapshot.exists || paymentSnapshot.data() == null) {
+        throw StateError('Payment not found.');
+      }
+
+      final existing = ExpensePaymentModel.fromFirestore(
+        paymentSnapshot.id,
+        paymentSnapshot.data()!,
+      ).toEntity();
+
+      if (existing.isPostedFromWorkerWage) {
+        throw StateError(
+          'This payment was posted from a worker wage installment '
+          'and cannot be edited here.',
+        );
+      }
+
+      final expenseDocRef = collection.doc(existing.expenseId);
+      final expenseSnapshot = await transaction.get(expenseDocRef);
+      if (!expenseSnapshot.exists || expenseSnapshot.data() == null) {
+        throw StateError('Purchase record not found.');
+      }
+
+      final expense = ExpenseModel.fromFirestore(
+        expenseSnapshot.id,
+        expenseSnapshot.data()!,
+      ).toEntity();
+
+      final newPaidAmount = expense.paidAmount - existing.amount + amount;
+      final maxPayable = expense.effectiveDueAmount + existing.amount;
+      if (newPaidAmount > expense.amount + 0.005) {
+        throw StateError(
+          'Payment amount cannot exceed the remaining balance due '
+          '(${maxPayable.toStringAsFixed(0)} PKR).',
+        );
+      }
+
+      final trimmedReference = reference?.trim();
+      final trimmedNotes = notes?.trim();
+      final hasReference =
+          trimmedReference != null && trimmedReference.isNotEmpty;
+      final hasNotes = trimmedNotes != null && trimmedNotes.isNotEmpty;
+
+      transaction.update(paymentDocRef, {
+        'amount': amount,
+        'method': method.firestoreValue,
+        'paymentDate': Timestamp.fromDate(paymentDate),
+        'reference': hasReference ? trimmedReference : FieldValue.delete(),
+        'notes': hasNotes ? trimmedNotes : FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      final settled = expense.withPaidAmount(
+        newPaidAmount,
+        paymentMethod: method,
+      );
+      transaction.update(expenseDocRef, {
+        'paidAmount': settled.paidAmount,
+        'dueAmount': settled.effectiveDueAmount,
+        'paymentStatus': settled.paymentStatus.firestoreValue,
+        'paymentMethod': settled.paymentMethod.firestoreValue,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      return ExpensePayment(
+        id: existing.id,
+        factoryId: existing.factoryId,
+        expenseId: existing.expenseId,
+        expenseNumber: existing.expenseNumber,
+        amount: amount,
+        method: method,
+        paymentDate: paymentDate,
+        createdAt: existing.createdAt,
+        supplierId: existing.supplierId,
+        payeeName: existing.payeeName,
+        reference: hasReference ? trimmedReference : null,
+        notes: hasNotes ? trimmedNotes : null,
+        source: existing.source,
+      );
+    });
+  }
+
+  Future<void> deleteExpensePayment(String paymentId) async {
+    await _firestore.runTransaction((transaction) async {
+      final paymentDocRef = paymentsCollection.doc(paymentId);
+      final paymentSnapshot = await transaction.get(paymentDocRef);
+      if (!paymentSnapshot.exists || paymentSnapshot.data() == null) {
+        throw StateError('Payment not found.');
+      }
+
+      final existing = ExpensePaymentModel.fromFirestore(
+        paymentSnapshot.id,
+        paymentSnapshot.data()!,
+      ).toEntity();
+
+      if (existing.isPostedFromWorkerWage) {
+        throw StateError(
+          'This payment was posted from a worker wage installment '
+          'and cannot be deleted here.',
+        );
+      }
+
+      final expenseDocRef = collection.doc(existing.expenseId);
+      final expenseSnapshot = await transaction.get(expenseDocRef);
+      if (!expenseSnapshot.exists || expenseSnapshot.data() == null) {
+        throw StateError('Purchase record not found.');
+      }
+
+      final expense = ExpenseModel.fromFirestore(
+        expenseSnapshot.id,
+        expenseSnapshot.data()!,
+      ).toEntity();
+
+      final newPaidAmount =
+          (expense.paidAmount - existing.amount).clamp(0.0, double.infinity);
+
+      transaction.delete(paymentDocRef);
+
+      final settled = expense.withPaidAmount(newPaidAmount);
+      transaction.update(expenseDocRef, {
+        'paidAmount': settled.paidAmount,
+        'dueAmount': settled.effectiveDueAmount,
+        'paymentStatus': settled.paymentStatus.firestoreValue,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  Stream<List<ExpensePayment>> watchExpensePayments({
+    required String factoryId,
+    required String expenseId,
+  }) {
+    return _expensePaymentsQuery(
+      factoryId: factoryId,
+      expenseId: expenseId,
+    ).snapshots().map(_paymentsFromSnapshot);
+  }
+
+  Future<List<ExpensePayment>> getExpensePayments({
+    required String factoryId,
+    required String expenseId,
+  }) async {
+    final snapshot = await _expensePaymentsQuery(
+      factoryId: factoryId,
+      expenseId: expenseId,
+    ).get();
+    return _paymentsFromSnapshot(snapshot);
+  }
+
+  Query<Map<String, dynamic>> _expensePaymentsQuery({
+    required String factoryId,
+    required String expenseId,
+  }) {
+    return paymentsCollection
+        .where('factoryId', isEqualTo: factoryId)
+        .where('expenseId', isEqualTo: expenseId);
+  }
+
+  List<ExpensePayment> _paymentsFromSnapshot(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
     final payments = snapshot.docs
-        .map((doc) =>
-            ExpensePaymentModel.fromFirestore(doc.id, doc.data()).toEntity())
+        .map(
+          (doc) =>
+              ExpensePaymentModel.fromFirestore(doc.id, doc.data()).toEntity(),
+        )
         .toList();
     payments.sort((a, b) => b.paymentDate.compareTo(a.paymentDate));
     return payments;

@@ -71,6 +71,15 @@ class Expense extends Equatable {
       source == ExpenseSources.employeeWage ||
       (wagePaymentId != null && wagePaymentId!.isNotEmpty);
 
+  /// Recalculates due amount and payment status from a new paid total.
+  Expense withPaidAmount(double paidAmount, {PaymentMethod? paymentMethod}) {
+    final paid = paidAmount.clamp(0.0, double.infinity);
+    return copyWith(
+      paidAmount: paid,
+      paymentMethod: paymentMethod,
+    );
+  }
+
   Expense copyWith({
     String? id,
     String? expenseNumber,

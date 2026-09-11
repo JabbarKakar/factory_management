@@ -12,6 +12,7 @@ import '../../blocs/job_work/job_work_load_detail_bloc.dart';
 import '../../blocs/job_work/job_work_load_form_bloc.dart';
 import '../../blocs/job_work/job_work_output_bloc.dart';
 import '../../blocs/notification/notification_bloc.dart';
+import '../../blocs/expense/expense_detail_bloc.dart';
 import '../../blocs/expense/expense_form_bloc.dart';
 import '../../blocs/expense/expense_list_bloc.dart';
 import '../../blocs/finished_goods/finished_goods_detail_bloc.dart';
@@ -541,6 +542,9 @@ void setupDependencies() {
   );
   getIt.registerFactory<ExpenseFormBloc>(
     () => ExpenseFormBloc(repository: getIt<ExpenseRepository>()),
+  );
+  getIt.registerFactory<ExpenseDetailBloc>(
+    () => ExpenseDetailBloc(repository: getIt<ExpenseRepository>()),
   );
   getIt.registerFactory<PlReportBloc>(
     () => PlReportBloc(

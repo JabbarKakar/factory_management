@@ -251,6 +251,14 @@
       ]
     },
     {
+      "collectionGroup": "expense_payments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "factoryId", "order": "ASCENDING" },
+        { "fieldPath": "expenseId", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "productionBatches",
       "queryScope": "COLLECTION",
       "fields": [

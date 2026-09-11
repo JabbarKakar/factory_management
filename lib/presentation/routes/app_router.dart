@@ -13,6 +13,7 @@ import '../../blocs/job_work/job_work_output_bloc.dart';
 import '../../blocs/customer/customer_form_bloc.dart';
 import '../../blocs/customer/customer_list_bloc.dart';
 import '../../blocs/dashboard/dashboard_bloc.dart';
+import '../../blocs/expense/expense_detail_bloc.dart';
 import '../../blocs/expense/expense_form_bloc.dart';
 import '../../blocs/expense/expense_list_bloc.dart';
 import '../../blocs/pl/pl_report_bloc.dart';
@@ -106,6 +107,7 @@ import '../screens/sales/sales_order_detail_screen.dart';
 import '../screens/sales/sales_order_link_redirect_screen.dart';
 import '../screens/sales/sales_order_list_screen.dart';
 import '../screens/expenses/add_edit_expense_screen.dart';
+import '../screens/expenses/expense_detail_screen.dart';
 import '../screens/expenses/expenses_screen.dart';
 import '../screens/business_card/business_card_screen.dart';
 import '../screens/reports/pl_report_screen.dart';
@@ -409,16 +411,30 @@ GoRouter createAppRouter(AuthBloc authBloc) {
             },
           ),
           GoRoute(
-            path: ':expenseId/edit',
+            path: ':expenseId',
             parentNavigatorKey: rootNavigatorKey,
             builder: (context, state) {
               final expenseId = state.pathParameters['expenseId']!;
               return BlocProvider(
-                create: (_) => getIt<ExpenseFormBloc>()
-                  ..add(ExpenseFormLoadRequested(expenseId)),
-                child: AddEditExpenseScreen(expenseId: expenseId),
+                create: (_) => getIt<ExpenseDetailBloc>()
+                  ..add(ExpenseDetailWatchStarted(expenseId)),
+                child: ExpenseDetailScreen(expenseId: expenseId),
               );
             },
+            routes: [
+              GoRoute(
+                path: 'edit',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) {
+                  final expenseId = state.pathParameters['expenseId']!;
+                  return BlocProvider(
+                    create: (_) => getIt<ExpenseFormBloc>()
+                      ..add(ExpenseFormLoadRequested(expenseId)),
+                    child: AddEditExpenseScreen(expenseId: expenseId),
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),

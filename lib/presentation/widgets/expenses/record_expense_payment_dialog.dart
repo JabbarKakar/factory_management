@@ -7,6 +7,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/repositories/expense_repository.dart';
 import '../../../domain/entities/expense.dart';
+import '../../../domain/entities/expense_payment.dart';
 import '../../../domain/enums/invoice_enums.dart';
 import '../dialogs/app_bottom_sheet.dart';
 import '../forms/app_form_fields.dart';
@@ -14,22 +15,26 @@ import '../forms/app_form_fields.dart';
 class RecordExpensePaymentDialog extends StatefulWidget {
   const RecordExpensePaymentDialog({
     required this.expense,
+    this.existingPayment,
     this.onPaymentRecorded,
     super.key,
   });
 
   final Expense expense;
+  final ExpensePayment? existingPayment;
   final VoidCallback? onPaymentRecorded;
 
   static Future<bool?> show(
     BuildContext context, {
     required Expense expense,
+    ExpensePayment? existingPayment,
     VoidCallback? onPaymentRecorded,
   }) {
     return AppBottomSheet.show<bool>(
       context,
       child: RecordExpensePaymentDialog(
         expense: expense,
+        existingPayment: existingPayment,
         onPaymentRecorded: onPaymentRecorded,
       ),
     );
@@ -53,13 +58,24 @@ class _RecordExpensePaymentDialogState
   PaymentMethod _paymentMethod = PaymentMethod.cash;
   bool _isSubmitting = false;
 
+  bool get _isEditing => widget.existingPayment != null;
+
   @override
   void initState() {
     super.initState();
-    _maxPayable = widget.expense.effectiveDueAmount;
+    final existing = widget.existingPayment;
+    _maxPayable = widget.expense.effectiveDueAmount + (existing?.amount ?? 0);
     _amountController = TextEditingController(
-      text: ThousandsTextInputFormatter.format(_maxPayable),
+      text: ThousandsTextInputFormatter.format(
+        existing?.amount ?? _maxPayable,
+      ),
     );
+    if (existing != null) {
+      _paymentDate = existing.paymentDate;
+      _paymentMethod = existing.method;
+      _referenceController.text = existing.reference ?? '';
+      _notesController.text = existing.notes ?? '';
+    }
   }
 
   @override
@@ -94,22 +110,46 @@ class _RecordExpensePaymentDialogState
     setState(() => _isSubmitting = true);
 
     try {
-      await getIt<ExpenseRepository>().recordExpensePayment(
-        expenseId: widget.expense.id,
-        amount: amount,
-        method: _paymentMethod,
-        paymentDate: _paymentDate,
-        reference: _referenceController.text.trim().isEmpty
-            ? null
-            : _referenceController.text.trim(),
-        notes: _notesController.text.trim().isEmpty
-            ? null
-            : _notesController.text.trim(),
-      );
+      final repository = getIt<ExpenseRepository>();
+      final reference = _referenceController.text.trim().isEmpty
+          ? null
+          : _referenceController.text.trim();
+      final notes = _notesController.text.trim().isEmpty
+          ? null
+          : _notesController.text.trim();
+
+      if (_isEditing) {
+        await repository.updateExpensePayment(
+          paymentId: widget.existingPayment!.id,
+          amount: amount,
+          method: _paymentMethod,
+          paymentDate: _paymentDate,
+          reference: reference,
+          notes: notes,
+        );
+      } else {
+        await repository.recordExpensePayment(
+          expenseId: widget.expense.id,
+          amount: amount,
+          method: _paymentMethod,
+          paymentDate: _paymentDate,
+          reference: reference,
+          notes: notes,
+        );
+      }
 
       if (!mounted) return;
       widget.onPaymentRecorded?.call();
+      final messenger = ScaffoldMessenger.of(context);
+      final message =
+          _isEditing ? AppStrings.paymentUpdated : AppStrings.paymentRecorded;
       Navigator.of(context).pop(true);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColors.success,
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -147,7 +187,9 @@ class _RecordExpensePaymentDialogState
           maxHeight: MediaQuery.of(context).size.height * 0.85,
         ),
         child: AppBottomSheet(
-          title: 'Record Purchase Payment',
+          title: _isEditing
+              ? AppStrings.editPayment
+              : AppStrings.recordPayment,
           icon: Icons.payments_outlined,
           child: SingleChildScrollView(
             child: Form(
@@ -333,8 +375,12 @@ class _RecordExpensePaymentDialogState
                         : const Icon(Icons.check_circle_outline, size: 18),
                     label: Text(
                       _isSubmitting
-                          ? 'Recording Payment...'
-                          : 'Confirm & Record Payment',
+                          ? (_isEditing
+                              ? 'Saving Payment...'
+                              : 'Recording Payment...')
+                          : (_isEditing
+                              ? AppStrings.editPayment
+                              : 'Confirm & Record Payment'),
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,

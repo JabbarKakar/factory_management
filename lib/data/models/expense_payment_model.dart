@@ -45,9 +45,8 @@ class ExpensePaymentModel {
       expenseNumber: data['expenseNumber'] as String? ?? '',
       amount: (data['amount'] as num?)?.toDouble() ?? 0.0,
       method: PaymentMethod.fromString(data['method'] as String?),
-      paymentDate:
-          (data['paymentDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      paymentDate: _readDate(data['paymentDate']),
+      createdAt: _readDate(data['createdAt']),
       supplierId: data['supplierId'] as String?,
       payeeName: data['payeeName'] as String?,
       reference: data['reference'] as String?,
@@ -108,4 +107,10 @@ class ExpensePaymentModel {
       );
 
   static DateTime paymentDateFix(DateTime dt) => dt;
+
+  static DateTime _readDate(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return DateTime.now();
+  }
 }

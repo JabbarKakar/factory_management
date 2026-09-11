@@ -174,7 +174,7 @@ class _PurchaseRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => context.push(RoutePaths.expenseEdit(expense.id)),
+        onTap: () => context.push(RoutePaths.expenseDetail(expense.id)),
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),

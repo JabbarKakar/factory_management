@@ -18,7 +18,6 @@ import '../../../domain/enums/invoice_enums.dart';
 import '../../utils/auth_context.dart';
 import '../../utils/user_permissions_context.dart';
 import '../../widgets/dialogs/app_confirm_dialog.dart';
-import '../../widgets/expenses/record_expense_payment_dialog.dart';
 import '../../widgets/forms/app_form_fields.dart';
 import '../../widgets/job_work/job_work_detail_section.dart';
 
@@ -137,9 +136,20 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
       return;
     }
 
-    final totalAmount =
+    var totalAmount =
         ThousandsTextInputFormatter.tryParseDouble(_amountController.text) ?? 0;
+    if (_isEditing && existing != null && existing.isPostedFromWorkerWage) {
+      totalAmount = existing.amount;
+    }
     if (totalAmount <= 0) return;
+    if (_isEditing &&
+        existing != null &&
+        totalAmount + 0.005 < existing.paidAmount) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.expenseAmountBelowPaid)),
+      );
+      return;
+    }
 
     double? initialPaid;
     if (_isPaidNow) {
@@ -150,6 +160,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
     }
 
     final expenseId = widget.expenseId ?? existing?.id ?? '';
+    final paidAmount = _isEditing
+        ? (existing?.paidAmount ?? 0.0)
+        : (_isPaidNow ? (initialPaid ?? totalAmount) : 0.0);
     final expense = Expense(
       id: expenseId,
       expenseNumber: existing?.expenseNumber ?? '',
@@ -159,20 +172,12 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
       description: _descriptionController.text.trim(),
       amount: totalAmount,
       paymentMethod: _paymentMethod,
-      paidAmount: _isEditing
-          ? (existing?.paidAmount ?? 0.0)
-          : (_isPaidNow ? (initialPaid ?? totalAmount) : 0.0),
-      dueAmount: _isEditing
-          ? existing?.dueAmount
-          : (_isPaidNow ? (totalAmount - (initialPaid ?? totalAmount)) : totalAmount),
-      paymentStatus: _isEditing
-          ? (existing?.paymentStatus ?? ExpensePaymentStatus.unpaid)
-          : (_isPaidNow
-              ? ExpensePaymentStatus.fromAmounts(
-                  totalAmount: totalAmount,
-                  paidAmount: initialPaid ?? totalAmount,
-                )
-              : ExpensePaymentStatus.unpaid),
+      paidAmount: paidAmount,
+      dueAmount: (totalAmount - paidAmount).clamp(0.0, double.infinity),
+      paymentStatus: ExpensePaymentStatus.fromAmounts(
+        totalAmount: totalAmount,
+        paidAmount: paidAmount,
+      ),
       payeeName: _payeeController.text.trim().isEmpty
           ? null
           : _payeeController.text.trim(),
@@ -303,6 +308,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
         final isSaving = state.status == ExpenseFormStatus.saving;
         final factoryId = readFactoryId(context);
+        final isWorkerWageExpense =
+            _isEditing && (expense?.isPostedFromWorkerWage ?? false);
+        final amountLocked = isWorkerWageExpense;
 
         return Scaffold(
           appBar: AppBar(
@@ -380,74 +388,6 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                       ),
                     ),
                   ),
-                // Outstanding Payment Banner (if editing an unpaid/partial purchase)
-                if (_isEditing && expense != null && expense.effectiveDueAmount > 0.005)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.error.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.pending_actions_outlined,
-                            size: 20,
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Unsettled Liability',
-                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: Theme.of(context).colorScheme.error,
-                                      ),
-                                ),
-                                Text(
-                                  'Paid: ${Formatters.currencyPkr(expense.paidAmount)} · Due: ${Formatters.currencyPkr(expense.effectiveDueAmount)}',
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          FilledButton.icon(
-                            onPressed: () {
-                              RecordExpensePaymentDialog.show(
-                                context,
-                                expense: expense,
-                                onPaymentRecorded: () {
-                                  context.read<ExpenseFormBloc>().add(
-                                        ExpenseFormLoadRequested(expense.id),
-                                      );
-                                },
-                              );
-                            },
-                            icon: const Icon(Icons.payments_outlined, size: 14),
-                            label: const Text('Record Payment', style: TextStyle(fontSize: 11)),
-                            style: FilledButton.styleFrom(
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
                 JobWorkDetailSection(
                   title: AppStrings.expenseDetails,
                   icon: Icons.receipt_outlined,
@@ -517,6 +457,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                           ),
                         ],
                         validator: (value) {
+                          if (amountLocked) return null;
                           if (value == null || value.trim().isEmpty) {
                             return 'Total amount is strictly required';
                           }
@@ -524,6 +465,11 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                               ThousandsTextInputFormatter.tryParseDouble(value);
                           if (amount == null || amount <= 0) {
                             return 'Enter a valid positive amount';
+                          }
+                          if (_isEditing &&
+                              expense != null &&
+                              amount + 0.005 < expense.paidAmount) {
+                            return AppStrings.expenseAmountBelowPaid;
                           }
                           return null;
                         },
@@ -534,8 +480,20 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                             _paidAmountController.text = val;
                           }
                         },
-                        enabled: !isSaving,
+                        enabled: !isSaving && !amountLocked,
                       ),
+                      if (amountLocked) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          AppStrings.workerWageAmountLockedNote,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontSize: 11,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
