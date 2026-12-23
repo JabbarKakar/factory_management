@@ -125,6 +125,17 @@ abstract final class AppStrings {
   static const String ordersSummary = 'Orders Summary';
   static const String jobWorkOrdersLabel = 'Job Work Orders';
   static const String salesOrdersLabel = 'Sales Orders';
+  static const String openingBalanceDue = 'Opening Balance Due';
+  static const String jobWorkDue = 'Job Work Due';
+  static const String salesDue = 'Sales Due';
+  static const String jobWorkAndSalesDue = 'Job Work + Sales Due';
+  static const String openingShort = 'Opening';
+  static const String jobAndSalesShort = 'Job + Sales';
+  static const String totalDue = 'Total Due';
+  static const String due = 'Due';
+  static const String paid = 'Paid';
+  static const String remaining = 'Remaining';
+  static const String total = 'Total';
   static const String customerType = 'Customer Type';
   static const String companyName = 'Company Name';
   static const String fullName = 'Full Name';

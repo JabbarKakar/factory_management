@@ -20,6 +20,7 @@ class CustomerFormState extends Equatable {
     this.openingBalanceRemaining = 0,
     this.jobWorkOrderCount = 0,
     this.salesOrderCount = 0,
+    this.financialSummary,
   });
 
   final CustomerFormStatus status;
@@ -30,6 +31,7 @@ class CustomerFormState extends Equatable {
   final double openingBalanceRemaining;
   final int jobWorkOrderCount;
   final int salesOrderCount;
+  final CustomerFinancialSummary? financialSummary;
 
   CustomerFormState copyWith({
     CustomerFormStatus? status,
@@ -40,6 +42,7 @@ class CustomerFormState extends Equatable {
     double? openingBalanceRemaining,
     int? jobWorkOrderCount,
     int? salesOrderCount,
+    CustomerFinancialSummary? financialSummary,
   }) {
     return CustomerFormState(
       status: status ?? this.status,
@@ -51,6 +54,7 @@ class CustomerFormState extends Equatable {
           openingBalanceRemaining ?? this.openingBalanceRemaining,
       jobWorkOrderCount: jobWorkOrderCount ?? this.jobWorkOrderCount,
       salesOrderCount: salesOrderCount ?? this.salesOrderCount,
+      financialSummary: financialSummary ?? this.financialSummary,
     );
   }
 
@@ -64,5 +68,6 @@ class CustomerFormState extends Equatable {
     openingBalanceRemaining,
     jobWorkOrderCount,
     salesOrderCount,
+    financialSummary,
   ];
 }

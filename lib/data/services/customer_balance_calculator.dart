@@ -24,6 +24,8 @@ class CustomerFinancialSummary extends Equatable {
     required this.balanceStatus,
     this.openingBalancePaid = 0.0,
     this.openingBalanceRemaining = 0.0,
+    this.orderPaid = 0.0,
+    this.orderDue = 0.0,
     this.unallocatedCredit = 0.0,
     this.nextDueDate,
     this.jobWorkOrderCount = 0,
@@ -37,6 +39,8 @@ class CustomerFinancialSummary extends Equatable {
   final double totalRevenue;
   final double totalPaid;
   final double totalDue;
+  final double orderPaid;
+  final double orderDue;
   final double unallocatedCredit;
   final CustomerBalanceStatus balanceStatus;
   final DateTime? nextDueDate;
@@ -52,6 +56,8 @@ class CustomerFinancialSummary extends Equatable {
     totalRevenue,
     totalPaid,
     totalDue,
+    orderPaid,
+    orderDue,
     unallocatedCredit,
     balanceStatus,
     nextDueDate,
@@ -311,6 +317,8 @@ abstract final class CustomerBalanceCalculator {
       totalRevenue: totalRevenue,
       totalPaid: totalPaid,
       totalDue: totalDue,
+      orderPaid: orderPaid,
+      orderDue: orderDue,
       unallocatedCredit: unallocatedCredit,
       balanceStatus: balanceStatus,
       nextDueDate: nextDueDate,

@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../blocs/customer/customer_form_bloc.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../domain/enums/app_module_enums.dart';
 import '../../routes/route_paths.dart';
 import '../../utils/user_permissions_context.dart';
+import '../../widgets/customers/customer_account_summary_section.dart';
 import '../../widgets/customers/customer_detail_hero.dart';
 import '../../widgets/customers/customer_ledger_section.dart';
 import '../../widgets/customers/customer_opening_balance_section.dart';
@@ -91,30 +90,17 @@ class CustomerDetailScreen extends StatelessWidget {
                 jobWorkOrderCount: state.jobWorkOrderCount,
                 salesOrderCount: state.salesOrderCount,
               ),
-              JobWorkDetailSection(
-                title: AppStrings.accountSummary,
-                icon: Icons.payments_outlined,
-                subtitle:
-                    '${AppStrings.paymentTerms}: ${customer.paymentTerms.label}',
-                child: JobWorkDetailRows(
-                  rows: [
-                    JobWorkDetailRow(
-                      label: AppStrings.creditLimit,
-                      value: Formatters.currencyPkr(customer.creditLimit),
-                    ),
-                    JobWorkDetailRow(
-                      label: AppStrings.balance,
-                      value: Formatters.currencyPkr(customer.balance),
-                      bold: true,
-                      highlight: true,
-                    ),
-                    if (customer.nextDueDate != null)
-                      JobWorkDetailRow(
-                        label: AppStrings.nextDueDate,
-                        value: DateFormat.yMMMd().format(customer.nextDueDate!),
-                      ),
-                  ],
-                ),
+              CustomerAccountSummarySection(
+                customer: customer,
+                openingBalancePaid: state.openingBalancePaid,
+                openingBalanceRemaining:
+                    state.openingBalanceRemaining > 0.005 ||
+                        customer.openingBalance <= 0.005
+                    ? state.openingBalanceRemaining
+                    : (customer.openingBalance - state.openingBalancePaid)
+                          .clamp(0.0, double.infinity)
+                          .toDouble(),
+                summary: state.financialSummary,
               ),
               CustomerOpeningBalanceSection(
                 customer: customer,

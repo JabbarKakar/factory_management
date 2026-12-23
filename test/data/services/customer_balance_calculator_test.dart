@@ -124,6 +124,8 @@ void main() {
 
         expect(summary.totalRevenue, 1000.0);
         expect(summary.totalPaid, 200.0);
+        expect(summary.orderPaid, 200.0);
+        expect(summary.orderDue, 800.0);
         expect(summary.totalDue, 800.0);
         expect(summary.balanceStatus, CustomerBalanceStatus.dueSoon);
         expect(summary.nextDueDate, dueDate);
@@ -267,6 +269,8 @@ void main() {
 
         expect(summary.totalRevenue, 1500);
         expect(summary.totalPaid, 500);
+        expect(summary.orderPaid, 500);
+        expect(summary.orderDue, 1000);
         expect(summary.totalDue, 1000);
         expect(summary.jobWorkOrderCount, 1);
         expect(summary.salesOrderCount, 1);
@@ -355,6 +359,8 @@ void main() {
 
         expect(summary.totalRevenue, 200000);
         expect(summary.totalPaid, 300000);
+        expect(summary.orderPaid, 300000);
+        expect(summary.orderDue, 0);
         expect(summary.totalDue, 0);
         expect(summary.unallocatedCredit, 100000);
         expect(summary.balanceStatus, CustomerBalanceStatus.inCredit);
@@ -453,6 +459,8 @@ void main() {
 
       expect(summary.openingBalancePaid, 50000);
       expect(summary.openingBalanceRemaining, 200000);
+      expect(summary.orderPaid, 0);
+      expect(summary.orderDue, 0);
       expect(summary.totalDue, 200000);
       expect(summary.totalPaid, 50000);
     });
