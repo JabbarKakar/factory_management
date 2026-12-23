@@ -84,26 +84,42 @@ class JobWorkDetailSection extends StatelessWidget {
                       children: [
                         _SectionIcon(icon: icon),
                         const SizedBox(width: 8),
-                        Text(
-                          title,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
-                            letterSpacing: 0.1,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                  letterSpacing: 0.1,
+                                ),
+                              ),
+                              if (subtitle != null) ...[
+                                const SizedBox(height: 1),
+                                Text(
+                                  subtitle!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        if (action != null)
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: action!,
-                              ),
-                            ),
+                        if (action != null) ...[
+                          const SizedBox(width: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: action!,
                           ),
+                        ],
                       ],
                     ),
                   ),

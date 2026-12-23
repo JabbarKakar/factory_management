@@ -9,7 +9,6 @@ import '../../../core/utils/formatters.dart';
 import '../../../domain/enums/app_module_enums.dart';
 import '../../routes/route_paths.dart';
 import '../../utils/user_permissions_context.dart';
-import '../../widgets/customers/customer_balance_indicator.dart';
 import '../../widgets/customers/customer_detail_hero.dart';
 import '../../widgets/customers/customer_ledger_section.dart';
 import '../../widgets/customers/customer_opening_balance_section.dart';
@@ -95,30 +94,19 @@ class CustomerDetailScreen extends StatelessWidget {
               JobWorkDetailSection(
                 title: AppStrings.accountSummary,
                 icon: Icons.payments_outlined,
+                subtitle:
+                    '${AppStrings.paymentTerms}: ${customer.paymentTerms.label}',
                 child: JobWorkDetailRows(
                   rows: [
-                    JobWorkDetailRow(
-                      label: AppStrings.balance,
-                      value: Formatters.currencyPkr(customer.balance),
-                      bold: true,
-                      highlight: true,
-                    ),
-                    JobWorkDetailRow(
-                      label: AppStrings.paymentStatus,
-                      valueWidget: Align(
-                        alignment: Alignment.centerRight,
-                        child: CustomerBalanceIndicator(
-                          status: customer.balanceStatus,
-                        ),
-                      ),
-                    ),
                     JobWorkDetailRow(
                       label: AppStrings.creditLimit,
                       value: Formatters.currencyPkr(customer.creditLimit),
                     ),
                     JobWorkDetailRow(
-                      label: AppStrings.paymentTerms,
-                      value: customer.paymentTerms.label,
+                      label: AppStrings.balance,
+                      value: Formatters.currencyPkr(customer.balance),
+                      bold: true,
+                      highlight: true,
                     ),
                     if (customer.nextDueDate != null)
                       JobWorkDetailRow(
