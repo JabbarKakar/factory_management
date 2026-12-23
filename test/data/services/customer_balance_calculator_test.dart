@@ -29,101 +29,107 @@ void main() {
   );
 
   group('CustomerBalanceCalculator', () {
-    test('returns \$0 due balance and paidUp status when all collections are empty (e.g. deleted)', () {
-      final summary = CustomerBalanceCalculator.calculateCustomerSummary(
-        customer: testCustomer,
-        salesOrders: const [],
-        salesInvoices: const [],
-        jobWorkOrders: const [],
-        jobWorkLoads: const [],
-        jobWorkInvoices: const [],
-        payments: const [],
-      );
+    test(
+      'returns \$0 due balance and paidUp status when all collections are empty (e.g. deleted)',
+      () {
+        final summary = CustomerBalanceCalculator.calculateCustomerSummary(
+          customer: testCustomer,
+          salesOrders: const [],
+          salesInvoices: const [],
+          jobWorkOrders: const [],
+          jobWorkLoads: const [],
+          jobWorkInvoices: const [],
+          payments: const [],
+        );
 
-      expect(summary.customerId, 'cust-1');
-      expect(summary.totalRevenue, 0.0);
-      expect(summary.totalPaid, 0.0);
-      expect(summary.totalDue, 0.0);
-      expect(summary.balanceStatus, CustomerBalanceStatus.paidUp);
-      expect(summary.nextDueDate, isNull);
-      expect(summary.jobWorkOrderCount, 0);
-      expect(summary.salesOrderCount, 0);
-    });
+        expect(summary.customerId, 'cust-1');
+        expect(summary.totalRevenue, 0.0);
+        expect(summary.totalPaid, 0.0);
+        expect(summary.totalDue, 0.0);
+        expect(summary.balanceStatus, CustomerBalanceStatus.paidUp);
+        expect(summary.nextDueDate, isNull);
+        expect(summary.jobWorkOrderCount, 0);
+        expect(summary.salesOrderCount, 0);
+      },
+    );
 
-    test('correctly calculates Job Work revenue, paid, and remaining due matching Job Work screen', () {
-      final now = DateTime.now();
-      final dueDate = now.add(const Duration(days: 3));
+    test(
+      'correctly calculates Job Work revenue, paid, and remaining due matching Job Work screen',
+      () {
+        final now = DateTime.now();
+        final dueDate = now.add(const Duration(days: 3));
 
-      final order = JobWorkOrder(
-        id: 'jw-1',
-        factoryId: 'factory-1',
-        jobWorkNumber: 'JW-001',
-        customerId: 'cust-1',
-        customerName: 'Hussain',
-        status: JobWorkStatus.inCutting,
-        marbleVariety: 'White',
-        blockCount: 1,
-        totalTons: 10,
-        cuttingStrategy: CuttingStrategy.bridgeSaw,
-        targetProduct: TargetProduct.tiles,
-        thickness: '18mm',
-        finish: FinishType.polished,
-        pricingModel: PricingModel.perSqFt,
-        receivedDate: now,
-        agreedRate: 100,
-        finalCuttingCharges: 1000,
-        advanceReceived: 200,
-        balanceDue: 800,
-        paymentTerms: PaymentTerms.cash,
-        paymentDueDate: dueDate,
-        createdAt: now,
-      );
+        final order = JobWorkOrder(
+          id: 'jw-1',
+          factoryId: 'factory-1',
+          jobWorkNumber: 'JW-001',
+          customerId: 'cust-1',
+          customerName: 'Hussain',
+          status: JobWorkStatus.inCutting,
+          marbleVariety: 'White',
+          blockCount: 1,
+          totalTons: 10,
+          cuttingStrategy: CuttingStrategy.bridgeSaw,
+          targetProduct: TargetProduct.tiles,
+          thickness: '18mm',
+          finish: FinishType.polished,
+          pricingModel: PricingModel.perSqFt,
+          receivedDate: now,
+          agreedRate: 100,
+          finalCuttingCharges: 1000,
+          advanceReceived: 200,
+          balanceDue: 800,
+          paymentTerms: PaymentTerms.cash,
+          paymentDueDate: dueDate,
+          createdAt: now,
+        );
 
-      final load = JobWorkLoad(
-        id: 'load-1',
-        jobWorkId: 'jw-1',
-        jobWorkNumber: 'JW-001',
-        loadNumber: '1',
-        loadSequence: 1,
-        factoryId: 'factory-1',
-        customerId: 'cust-1',
-        customerName: 'Hussain',
-        status: JobWorkStatus.inCutting,
-        marbleVariety: 'White',
-        blockCount: 1,
-        totalTons: 10,
-        cuttingStrategy: CuttingStrategy.bridgeSaw,
-        targetProduct: TargetProduct.tiles,
-        thickness: '18mm',
-        finish: FinishType.polished,
-        pricingModel: PricingModel.perSqFt,
-        receivedDate: now,
-        agreedRate: 100,
-        finalCuttingCharges: 1000,
-        advanceReceived: 200,
-        balanceDue: 800,
-        paymentTerms: PaymentTerms.cash,
-        paymentDueDate: dueDate,
-        createdAt: now,
-      );
+        final load = JobWorkLoad(
+          id: 'load-1',
+          jobWorkId: 'jw-1',
+          jobWorkNumber: 'JW-001',
+          loadNumber: '1',
+          loadSequence: 1,
+          factoryId: 'factory-1',
+          customerId: 'cust-1',
+          customerName: 'Hussain',
+          status: JobWorkStatus.inCutting,
+          marbleVariety: 'White',
+          blockCount: 1,
+          totalTons: 10,
+          cuttingStrategy: CuttingStrategy.bridgeSaw,
+          targetProduct: TargetProduct.tiles,
+          thickness: '18mm',
+          finish: FinishType.polished,
+          pricingModel: PricingModel.perSqFt,
+          receivedDate: now,
+          agreedRate: 100,
+          finalCuttingCharges: 1000,
+          advanceReceived: 200,
+          balanceDue: 800,
+          paymentTerms: PaymentTerms.cash,
+          paymentDueDate: dueDate,
+          createdAt: now,
+        );
 
-      final summary = CustomerBalanceCalculator.calculateCustomerSummary(
-        customer: testCustomer,
-        salesOrders: const [],
-        salesInvoices: const [],
-        jobWorkOrders: [order],
-        jobWorkLoads: [load],
-        jobWorkInvoices: const [],
-        payments: const [],
-      );
+        final summary = CustomerBalanceCalculator.calculateCustomerSummary(
+          customer: testCustomer,
+          salesOrders: const [],
+          salesInvoices: const [],
+          jobWorkOrders: [order],
+          jobWorkLoads: [load],
+          jobWorkInvoices: const [],
+          payments: const [],
+        );
 
-      expect(summary.totalRevenue, 1000.0);
-      expect(summary.totalPaid, 200.0);
-      expect(summary.totalDue, 800.0);
-      expect(summary.balanceStatus, CustomerBalanceStatus.dueSoon);
-      expect(summary.nextDueDate, dueDate);
-      expect(summary.jobWorkOrderCount, 1);
-    });
+        expect(summary.totalRevenue, 1000.0);
+        expect(summary.totalPaid, 200.0);
+        expect(summary.totalDue, 800.0);
+        expect(summary.balanceStatus, CustomerBalanceStatus.dueSoon);
+        expect(summary.nextDueDate, dueDate);
+        expect(summary.jobWorkOrderCount, 1);
+      },
+    );
 
     test('sales rollup prefers order invoice and skips grand double-count', () {
       final now = DateTime.now();
@@ -199,54 +205,175 @@ void main() {
       expect(summary.salesOrderCount, 1);
     });
 
-    test('hybrid customer combines sales and Job Work without double-counting', () {
+    test(
+      'hybrid customer combines sales and Job Work without double-counting',
+      () {
+        final now = DateTime.now();
+        final hybrid = testCustomer.copyWith(
+          serviceType: CustomerServiceType.both,
+        );
+        final job = JobWorkOrder(
+          id: 'jw-hybrid',
+          factoryId: 'factory-1',
+          jobWorkNumber: 'JW-H',
+          customerId: 'cust-1',
+          customerName: 'Hussain',
+          status: JobWorkStatus.ready,
+          marbleVariety: 'White',
+          blockCount: 1,
+          totalTons: 1,
+          cuttingStrategy: CuttingStrategy.bridgeSaw,
+          targetProduct: TargetProduct.tiles,
+          thickness: '18mm',
+          finish: FinishType.polished,
+          pricingModel: PricingModel.perSqFt,
+          receivedDate: now,
+          agreedRate: 1,
+          finalCuttingCharges: 1000,
+          advanceReceived: 400,
+          balanceDue: 600,
+          paymentTerms: PaymentTerms.cash,
+          createdAt: now,
+        );
+        final sale = SalesOrder(
+          id: 'sale-hybrid',
+          orderNumber: 'SO-H',
+          factoryId: 'factory-1',
+          customerId: 'cust-1',
+          customerName: 'Hussain',
+          status: SalesOrderStatus.received,
+          orderDate: now,
+          orderSource: SalesOrderSource.walkIn,
+          lineItems: const [],
+          subtotal: 500,
+          orderDiscount: 0,
+          tax: 0,
+          grandTotal: 500,
+          paymentTerms: PaymentTerms.cash,
+          advanceReceived: 100,
+          balanceDue: 400,
+          createdAt: now,
+        );
+
+        final summary = CustomerBalanceCalculator.calculateCustomerSummary(
+          customer: hybrid,
+          salesOrders: [sale],
+          salesInvoices: const [],
+          jobWorkOrders: [job],
+          jobWorkLoads: const [],
+          jobWorkInvoices: const [],
+          payments: const [],
+        );
+
+        expect(summary.totalRevenue, 1500);
+        expect(summary.totalPaid, 500);
+        expect(summary.totalDue, 1000);
+        expect(summary.jobWorkOrderCount, 1);
+        expect(summary.salesOrderCount, 1);
+      },
+    );
+
+    test(
+      'overpay cash is customer credit even when invoice applied equals charges',
+      () {
+        final now = DateTime.now();
+        final order = JobWorkOrder(
+          id: 'jw-overpay',
+          factoryId: 'factory-1',
+          jobWorkNumber: 'JW-O',
+          customerId: 'cust-1',
+          customerName: 'Hussain',
+          status: JobWorkStatus.ready,
+          marbleVariety: 'White',
+          blockCount: 1,
+          totalTons: 1,
+          cuttingStrategy: CuttingStrategy.bridgeSaw,
+          targetProduct: TargetProduct.tiles,
+          thickness: '18mm',
+          finish: FinishType.polished,
+          pricingModel: PricingModel.perSqFt,
+          receivedDate: now,
+          agreedRate: 1,
+          finalCuttingCharges: 200000,
+          advanceReceived: 0,
+          balanceDue: 0,
+          paymentTerms: PaymentTerms.cash,
+          createdAt: now,
+        );
+        final load = JobWorkLoad(
+          id: 'load-overpay',
+          jobWorkId: 'jw-overpay',
+          jobWorkNumber: 'JW-O',
+          loadNumber: '1',
+          loadSequence: 1,
+          factoryId: 'factory-1',
+          customerId: 'cust-1',
+          customerName: 'Hussain',
+          status: JobWorkStatus.ready,
+          marbleVariety: 'White',
+          blockCount: 1,
+          totalTons: 1,
+          cuttingStrategy: CuttingStrategy.bridgeSaw,
+          targetProduct: TargetProduct.tiles,
+          thickness: '18mm',
+          finish: FinishType.polished,
+          pricingModel: PricingModel.perSqFt,
+          receivedDate: now,
+          agreedRate: 1,
+          finalCuttingCharges: 200000,
+          advanceReceived: 0,
+          balanceDue: 0,
+          paymentTerms: PaymentTerms.cash,
+          createdAt: now,
+        );
+        final payment = Payment(
+          id: 'pay-overpay',
+          factoryId: 'factory-1',
+          customerId: 'cust-1',
+          customerName: 'Hussain',
+          invoiceId: 'inv-overpay',
+          invoiceType: InvoiceType.jobWork,
+          invoiceNumber: 'INV-O',
+          amount: 300000,
+          appliedAmount: 200000,
+          method: PaymentMethod.cash,
+          paymentDate: now,
+          createdAt: now,
+          orderId: 'jw-overpay',
+          loadId: 'load-overpay',
+        );
+
+        final summary = CustomerBalanceCalculator.calculateCustomerSummary(
+          customer: testCustomer,
+          salesOrders: const [],
+          salesInvoices: const [],
+          jobWorkOrders: [order],
+          jobWorkLoads: [load],
+          jobWorkInvoices: const [],
+          payments: [payment],
+        );
+
+        expect(summary.totalRevenue, 200000);
+        expect(summary.totalPaid, 300000);
+        expect(summary.totalDue, 0);
+        expect(summary.unallocatedCredit, 100000);
+        expect(summary.balanceStatus, CustomerBalanceStatus.inCredit);
+      },
+    );
+
+    test('job work advance does not reduce opening balance', () {
       final now = DateTime.now();
-      final hybrid = testCustomer.copyWith(
-        serviceType: CustomerServiceType.both,
+      final customer = testCustomer.copyWith(
+        openingBalance: 250000,
+        balance: 250000,
       );
-      final job = JobWorkOrder(
-        id: 'jw-hybrid', factoryId: 'factory-1', jobWorkNumber: 'JW-H',
-        customerId: 'cust-1', customerName: 'Hussain',
-        status: JobWorkStatus.ready, marbleVariety: 'White', blockCount: 1,
-        totalTons: 1, cuttingStrategy: CuttingStrategy.bridgeSaw,
-        targetProduct: TargetProduct.tiles, thickness: '18mm',
-        finish: FinishType.polished, pricingModel: PricingModel.perSqFt,
-        receivedDate: now, agreedRate: 1, finalCuttingCharges: 1000,
-        advanceReceived: 400, balanceDue: 600, paymentTerms: PaymentTerms.cash,
-        createdAt: now,
-      );
-      final sale = SalesOrder(
-        id: 'sale-hybrid', orderNumber: 'SO-H', factoryId: 'factory-1',
-        customerId: 'cust-1', customerName: 'Hussain',
-        status: SalesOrderStatus.received, orderDate: now,
-        orderSource: SalesOrderSource.walkIn, lineItems: const [],
-        subtotal: 500, orderDiscount: 0, tax: 0, grandTotal: 500,
-        paymentTerms: PaymentTerms.cash, advanceReceived: 100,
-        balanceDue: 400, createdAt: now,
-      );
-
-      final summary = CustomerBalanceCalculator.calculateCustomerSummary(
-        customer: hybrid, salesOrders: [sale], salesInvoices: const [],
-        jobWorkOrders: [job], jobWorkLoads: const [],
-        jobWorkInvoices: const [], payments: const [],
-      );
-
-      expect(summary.totalRevenue, 1500);
-      expect(summary.totalPaid, 500);
-      expect(summary.totalDue, 1000);
-      expect(summary.jobWorkOrderCount, 1);
-      expect(summary.salesOrderCount, 1);
-    });
-
-    test('overpay cash is customer credit even when invoice applied equals charges', () {
-      final now = DateTime.now();
       final order = JobWorkOrder(
-        id: 'jw-overpay',
+        id: 'jw-ob',
         factoryId: 'factory-1',
-        jobWorkNumber: 'JW-O',
+        jobWorkNumber: 'JW-OB',
         customerId: 'cust-1',
         customerName: 'Hussain',
-        status: JobWorkStatus.ready,
+        status: JobWorkStatus.agreed,
         marbleVariety: 'White',
         blockCount: 1,
         totalTons: 1,
@@ -257,70 +384,77 @@ void main() {
         pricingModel: PricingModel.perSqFt,
         receivedDate: now,
         agreedRate: 1,
-        finalCuttingCharges: 200000,
-        advanceReceived: 0,
+        finalCuttingCharges: 0,
+        advanceReceived: 100000,
         balanceDue: 0,
         paymentTerms: PaymentTerms.cash,
         createdAt: now,
       );
-      final load = JobWorkLoad(
-        id: 'load-overpay',
-        jobWorkId: 'jw-overpay',
-        jobWorkNumber: 'JW-O',
-        loadNumber: '1',
-        loadSequence: 1,
+      final advance = Payment(
+        id: 'advance_job_jw-ob',
         factoryId: 'factory-1',
         customerId: 'cust-1',
         customerName: 'Hussain',
-        status: JobWorkStatus.ready,
-        marbleVariety: 'White',
-        blockCount: 1,
-        totalTons: 1,
-        cuttingStrategy: CuttingStrategy.bridgeSaw,
-        targetProduct: TargetProduct.tiles,
-        thickness: '18mm',
-        finish: FinishType.polished,
-        pricingModel: PricingModel.perSqFt,
-        receivedDate: now,
-        agreedRate: 1,
-        finalCuttingCharges: 200000,
-        advanceReceived: 0,
-        balanceDue: 0,
-        paymentTerms: PaymentTerms.cash,
-        createdAt: now,
-      );
-      final payment = Payment(
-        id: 'pay-overpay',
-        factoryId: 'factory-1',
-        customerId: 'cust-1',
-        customerName: 'Hussain',
-        invoiceId: 'inv-overpay',
+        invoiceId: '',
         invoiceType: InvoiceType.jobWork,
-        invoiceNumber: 'INV-O',
-        amount: 300000,
-        appliedAmount: 200000,
+        invoiceNumber: 'JW-OB',
+        amount: 100000,
         method: PaymentMethod.cash,
         paymentDate: now,
         createdAt: now,
-        orderId: 'jw-overpay',
-        loadId: 'load-overpay',
+        isAdvance: true,
+        orderId: 'jw-ob',
       );
 
       final summary = CustomerBalanceCalculator.calculateCustomerSummary(
-        customer: testCustomer,
+        customer: customer,
         salesOrders: const [],
         salesInvoices: const [],
         jobWorkOrders: [order],
-        jobWorkLoads: [load],
+        jobWorkLoads: const [],
+        jobWorkInvoices: const [],
+        payments: [advance],
+      );
+
+      expect(summary.openingBalance, 250000);
+      expect(summary.openingBalanceRemaining, 250000);
+      expect(summary.totalDue, 250000);
+    });
+
+    test('opening balance payment reduces only opening remaining', () {
+      final now = DateTime.now();
+      final customer = testCustomer.copyWith(
+        openingBalance: 250000,
+        balance: 250000,
+      );
+      final payment = Payment(
+        id: 'ob-pay-1',
+        factoryId: 'factory-1',
+        customerId: 'cust-1',
+        customerName: 'Hussain',
+        invoiceId: 'cust-1',
+        invoiceType: InvoiceType.openingBalance,
+        invoiceNumber: 'Opening Balance',
+        amount: 50000,
+        method: PaymentMethod.cash,
+        paymentDate: now,
+        createdAt: now,
+      );
+
+      final summary = CustomerBalanceCalculator.calculateCustomerSummary(
+        customer: customer,
+        salesOrders: const [],
+        salesInvoices: const [],
+        jobWorkOrders: const [],
+        jobWorkLoads: const [],
         jobWorkInvoices: const [],
         payments: [payment],
       );
 
-      expect(summary.totalRevenue, 200000);
-      expect(summary.totalPaid, 300000);
-      expect(summary.totalDue, 0);
-      expect(summary.unallocatedCredit, 100000);
-      expect(summary.balanceStatus, CustomerBalanceStatus.inCredit);
+      expect(summary.openingBalancePaid, 50000);
+      expect(summary.openingBalanceRemaining, 200000);
+      expect(summary.totalDue, 200000);
+      expect(summary.totalPaid, 50000);
     });
   });
 }

@@ -193,8 +193,12 @@ class _CustomerLedgerSectionState extends State<CustomerLedgerSection> {
   _LedgerEntry _entryFromPayment(Payment payment) {
     return _LedgerEntry(
       date: payment.paymentDate,
-      title: AppStrings.paymentReceived,
-      reference: payment.invoiceNumber,
+      title: payment.isOpeningBalancePayment
+          ? AppStrings.openingBalancePayment
+          : AppStrings.paymentReceived,
+      reference: payment.isOpeningBalancePayment
+          ? AppStrings.openingBalance
+          : payment.invoiceNumber,
       subtitle: payment.method.label,
       amount: payment.amount,
       kind: _LedgerEntryKind.payment,

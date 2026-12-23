@@ -6,12 +6,12 @@ enum InvoiceStatus {
   cancelled;
 
   String get label => switch (this) {
-        InvoiceStatus.unpaid => 'Unpaid',
-        InvoiceStatus.partial => 'Partial',
-        InvoiceStatus.paid => 'Paid',
-        InvoiceStatus.overdue => 'Overdue',
-        InvoiceStatus.cancelled => 'Cancelled',
-      };
+    InvoiceStatus.unpaid => 'Unpaid',
+    InvoiceStatus.partial => 'Partial',
+    InvoiceStatus.paid => 'Paid',
+    InvoiceStatus.overdue => 'Overdue',
+    InvoiceStatus.cancelled => 'Cancelled',
+  };
 
   String get firestoreValue => name;
 
@@ -55,11 +55,11 @@ enum PaymentMethod {
   online;
 
   String get label => switch (this) {
-        PaymentMethod.cash => 'Cash',
-        PaymentMethod.bankTransfer => 'Bank Transfer',
-        PaymentMethod.cheque => 'Cheque',
-        PaymentMethod.online => 'Online',
-      };
+    PaymentMethod.cash => 'Cash',
+    PaymentMethod.bankTransfer => 'Bank Transfer',
+    PaymentMethod.cheque => 'Cheque',
+    PaymentMethod.online => 'Online',
+  };
 
   String get firestoreValue => name;
 
@@ -78,11 +78,11 @@ enum PaymentStatus {
   partiallyApplied;
 
   String get label => switch (this) {
-        PaymentStatus.completed => 'Completed',
-        PaymentStatus.refunded => 'Refunded',
-        PaymentStatus.voided => 'Voided',
-        PaymentStatus.partiallyApplied => 'Partially Applied',
-      };
+    PaymentStatus.completed => 'Completed',
+    PaymentStatus.refunded => 'Refunded',
+    PaymentStatus.voided => 'Voided',
+    PaymentStatus.partiallyApplied => 'Partially Applied',
+  };
 
   String get firestoreValue => name;
 
@@ -96,7 +96,8 @@ enum PaymentStatus {
 
 enum InvoiceType {
   jobWork,
-  sales;
+  sales,
+  openingBalance;
 
   String get firestoreValue => name;
 

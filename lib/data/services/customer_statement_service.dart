@@ -128,8 +128,12 @@ class CustomerStatementService {
   _StatementTxn _txnFromPayment(Payment payment) {
     return _StatementTxn(
       date: payment.paymentDate,
-      description: AppStrings.paymentReceived,
-      reference: payment.invoiceNumber,
+      description: payment.isOpeningBalancePayment
+          ? AppStrings.openingBalancePayment
+          : AppStrings.paymentReceived,
+      reference: payment.isOpeningBalancePayment
+          ? AppStrings.openingBalance
+          : payment.invoiceNumber,
       debit: 0,
       credit: payment.amount,
     );

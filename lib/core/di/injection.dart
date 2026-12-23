@@ -224,6 +224,7 @@ void setupDependencies() {
       ledgerService: getIt<CustomerLedgerService>(),
       notificationRepository: getIt<NotificationRepository>(),
       scannerService: getIt<PaymentDueScannerService>(),
+      customerRepository: getIt<CustomerRepository>(),
     ),
   );
   getIt.registerLazySingleton<PlReportService>(PlReportService.new);

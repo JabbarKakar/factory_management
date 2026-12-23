@@ -27,7 +27,12 @@ class PlReportService {
         .where((payment) => payment.invoiceType == InvoiceType.jobWork)
         .fold<double>(0, (sum, payment) => sum + payment.amount);
 
-    final totalRevenue = salesRevenue + jobWorkRevenue;
+    final openingBalanceCollections = monthPayments
+        .where((payment) => payment.invoiceType == InvoiceType.openingBalance)
+        .fold<double>(0, (sum, payment) => sum + payment.amount);
+
+    final totalRevenue =
+        salesRevenue + jobWorkRevenue + openingBalanceCollections;
 
     final monthExpenses =
         expenses.where((expense) => inMonth(expense.expenseDate)).toList();

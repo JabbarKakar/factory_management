@@ -131,6 +131,7 @@ abstract final class JobWorkContainerSyncHelper {
 
     if (payment.customerId != order.customerId) return false;
     if (payment.invoiceType == InvoiceType.sales) return false;
+    if (payment.invoiceType == InvoiceType.openingBalance) return false;
 
     final invoiceNumber = payment.invoiceNumber.trim();
     if (order.jobWorkNumber.isNotEmpty &&

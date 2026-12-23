@@ -19,6 +19,7 @@ import '../../domain/entities/payment.dart';
 import '../../domain/entities/sales_invoice.dart';
 import '../../domain/entities/sales_order.dart';
 import '../../domain/enums/customer_enums.dart';
+import '../../domain/enums/invoice_enums.dart';
 
 part 'customer_form_event.dart';
 part 'customer_form_state.dart';
@@ -32,14 +33,14 @@ class CustomerFormBloc extends Bloc<CustomerFormEvent, CustomerFormState> {
     required SalesOrderRepository salesOrderRepository,
     required SalesInvoiceRepository salesInvoiceRepository,
     required PaymentRepository paymentRepository,
-  })  : _repository = repository,
-        _jobWorkRepository = jobWorkRepository,
-        _jobWorkLoadRepository = jobWorkLoadRepository,
-        _jobWorkInvoiceRepository = jobWorkInvoiceRepository,
-        _salesOrderRepository = salesOrderRepository,
-        _salesInvoiceRepository = salesInvoiceRepository,
-        _paymentRepository = paymentRepository,
-        super(const CustomerFormState()) {
+  }) : _repository = repository,
+       _jobWorkRepository = jobWorkRepository,
+       _jobWorkLoadRepository = jobWorkLoadRepository,
+       _jobWorkInvoiceRepository = jobWorkInvoiceRepository,
+       _salesOrderRepository = salesOrderRepository,
+       _salesInvoiceRepository = salesInvoiceRepository,
+       _paymentRepository = paymentRepository,
+       super(const CustomerFormState()) {
     on<CustomerFormLoadRequested>(_onLoadRequested);
     on<CustomerFormInitialized>(_onInitialized);
     on<CustomerFormSubmitted>(_onSubmitted);
@@ -107,23 +108,19 @@ class CustomerFormBloc extends Bloc<CustomerFormEvent, CustomerFormState> {
           _subscribeRelated(customer.factoryId, event.customerId);
         }
       },
-      onError: (_) => add(
-        const _CustomerFormStreamFailed('Could not load customer.'),
-      ),
+      onError: (_) =>
+          add(const _CustomerFormStreamFailed('Could not load customer.')),
     );
   }
 
   void _subscribeRelated(String factoryId, String customerId) {
     _jobWorkSub?.cancel();
     _jobWorkSub = _jobWorkRepository
-        .watchOrdersForCustomer(
-      factoryId: factoryId,
-      customerId: customerId,
-    )
+        .watchOrdersForCustomer(factoryId: factoryId, customerId: customerId)
         .listen((orders) {
-      _jobWorkOrders = orders;
-      add(const _CustomerDataChanged());
-    });
+          _jobWorkOrders = orders;
+          add(const _CustomerDataChanged());
+        });
 
     _loadSub?.cancel();
     _loadSub = _jobWorkLoadRepository.watchLoads(factoryId).listen((loads) {
@@ -132,37 +129,36 @@ class CustomerFormBloc extends Bloc<CustomerFormEvent, CustomerFormState> {
     });
 
     _jwInvoiceSub?.cancel();
-    _jwInvoiceSub = _jobWorkInvoiceRepository.watchInvoicesForCustomer(
-      factoryId: factoryId,
-      customerId: customerId,
-    ).listen((invoices) {
-      _jwInvoices = invoices;
-      add(const _CustomerDataChanged());
-    });
+    _jwInvoiceSub = _jobWorkInvoiceRepository
+        .watchInvoicesForCustomer(factoryId: factoryId, customerId: customerId)
+        .listen((invoices) {
+          _jwInvoices = invoices;
+          add(const _CustomerDataChanged());
+        });
 
     _salesOrderSub?.cancel();
-    _salesOrderSub = _salesOrderRepository.watchSalesOrders(factoryId).listen((orders) {
+    _salesOrderSub = _salesOrderRepository.watchSalesOrders(factoryId).listen((
+      orders,
+    ) {
       _salesOrders = orders;
       add(const _CustomerDataChanged());
     });
 
     _salesInvoiceSub?.cancel();
-    _salesInvoiceSub = _salesInvoiceRepository.watchInvoicesForCustomer(
-      factoryId: factoryId,
-      customerId: customerId,
-    ).listen((invoices) {
-      _salesInvoices = invoices;
-      add(const _CustomerDataChanged());
-    });
+    _salesInvoiceSub = _salesInvoiceRepository
+        .watchInvoicesForCustomer(factoryId: factoryId, customerId: customerId)
+        .listen((invoices) {
+          _salesInvoices = invoices;
+          add(const _CustomerDataChanged());
+        });
 
     _paymentSub?.cancel();
-    _paymentSub = _paymentRepository.watchPaymentsForCustomer(
-      factoryId: factoryId,
-      customerId: customerId,
-    ).listen((payments) {
-      _payments = payments;
-      add(const _CustomerDataChanged());
-    });
+    _paymentSub = _paymentRepository
+        .watchPaymentsForCustomer(factoryId: factoryId, customerId: customerId)
+        .listen((payments) {
+          _payments = payments;
+          add(const _CustomerDataChanged());
+        });
   }
 
   void _onDataChanged(
@@ -192,20 +188,32 @@ class CustomerFormBloc extends Bloc<CustomerFormEvent, CustomerFormState> {
         customer: computedCustomer,
         isEditing: true,
         errorMessage: null,
+        openingBalancePaid: summary.openingBalancePaid,
+        openingBalanceRemaining: summary.openingBalanceRemaining,
       ),
     );
   }
 
-  void _onUpdated(
-    _CustomerFormUpdated event,
-    Emitter<CustomerFormState> emit,
-  ) {
+  void _onUpdated(_CustomerFormUpdated event, Emitter<CustomerFormState> emit) {
+    final paid = _payments
+        .where(
+          (payment) =>
+              payment.isOpeningBalancePayment &&
+              payment.status != PaymentStatus.voided,
+        )
+        .fold<double>(0, (sum, payment) => sum + payment.amount);
+    final remaining = (event.customer.openingBalance - paid)
+        .clamp(0.0, double.infinity)
+        .toDouble();
+
     emit(
       state.copyWith(
         status: CustomerFormStatus.ready,
         customer: event.customer,
         isEditing: true,
         errorMessage: null,
+        openingBalancePaid: paid,
+        openingBalanceRemaining: remaining,
       ),
     );
   }
@@ -271,10 +279,7 @@ class CustomerFormBloc extends Bloc<CustomerFormEvent, CustomerFormState> {
       if (event.customer.id.isEmpty) {
         final created = await _repository.createCustomer(event.customer);
         emit(
-          state.copyWith(
-            status: CustomerFormStatus.saved,
-            customer: created,
-          ),
+          state.copyWith(status: CustomerFormStatus.saved, customer: created),
         );
       } else {
         await _repository.updateCustomer(event.customer);

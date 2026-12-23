@@ -12,6 +12,7 @@ import '../../utils/user_permissions_context.dart';
 import '../../widgets/customers/customer_balance_indicator.dart';
 import '../../widgets/customers/customer_detail_hero.dart';
 import '../../widgets/customers/customer_ledger_section.dart';
+import '../../widgets/customers/customer_opening_balance_section.dart';
 import '../../widgets/customers/customer_orders_summary_section.dart';
 import '../../widgets/dashboard/dashboard_surface.dart';
 import '../../widgets/job_work/job_work_detail_row.dart';
@@ -64,21 +65,21 @@ class CustomerDetailScreen extends StatelessWidget {
                 Text(
                   customer.name,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: (Theme.of(context).appBarTheme.foregroundColor ??
+                    color:
+                        (Theme.of(context).appBarTheme.foregroundColor ??
                                 Theme.of(context).colorScheme.onSurface)
                             .withValues(alpha: 0.78),
-                        fontWeight: FontWeight.w500,
-                        fontSize: 11,
-                      ),
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
             actions: [
               if (context.userCanEdit(AppModule.customers))
                 IconButton(
-                  onPressed: () => context.push(
-                    RoutePaths.customerEdit(customer.id),
-                  ),
+                  onPressed: () =>
+                      context.push(RoutePaths.customerEdit(customer.id)),
                   icon: const Icon(Icons.edit_outlined),
                   tooltip: AppStrings.editCustomer,
                 ),
@@ -120,11 +121,21 @@ class CustomerDetailScreen extends StatelessWidget {
                     if (customer.nextDueDate != null)
                       JobWorkDetailRow(
                         label: AppStrings.nextDueDate,
-                        value:
-                            DateFormat.yMMMd().format(customer.nextDueDate!),
+                        value: DateFormat.yMMMd().format(customer.nextDueDate!),
                       ),
                   ],
                 ),
+              ),
+              CustomerOpeningBalanceSection(
+                customer: customer,
+                paid: state.openingBalancePaid,
+                remaining:
+                    state.openingBalanceRemaining > 0.005 ||
+                        customer.openingBalance <= 0.005
+                    ? state.openingBalanceRemaining
+                    : (customer.openingBalance - state.openingBalancePaid)
+                          .clamp(0.0, double.infinity)
+                          .toDouble(),
               ),
               CustomerLedgerSection(
                 factoryId: customer.factoryId,

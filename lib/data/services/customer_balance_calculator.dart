@@ -22,6 +22,8 @@ class CustomerFinancialSummary extends Equatable {
     required this.totalPaid,
     required this.totalDue,
     required this.balanceStatus,
+    this.openingBalancePaid = 0.0,
+    this.openingBalanceRemaining = 0.0,
     this.unallocatedCredit = 0.0,
     this.nextDueDate,
     this.jobWorkOrderCount = 0,
@@ -30,6 +32,8 @@ class CustomerFinancialSummary extends Equatable {
 
   final String customerId;
   final double openingBalance;
+  final double openingBalancePaid;
+  final double openingBalanceRemaining;
   final double totalRevenue;
   final double totalPaid;
   final double totalDue;
@@ -41,17 +45,19 @@ class CustomerFinancialSummary extends Equatable {
 
   @override
   List<Object?> get props => [
-        customerId,
-        openingBalance,
-        totalRevenue,
-        totalPaid,
-        totalDue,
-        unallocatedCredit,
-        balanceStatus,
-        nextDueDate,
-        jobWorkOrderCount,
-        salesOrderCount,
-      ];
+    customerId,
+    openingBalance,
+    openingBalancePaid,
+    openingBalanceRemaining,
+    totalRevenue,
+    totalPaid,
+    totalDue,
+    unallocatedCredit,
+    balanceStatus,
+    nextDueDate,
+    jobWorkOrderCount,
+    salesOrderCount,
+  ];
 }
 
 abstract final class CustomerBalanceCalculator {
@@ -105,9 +111,17 @@ abstract final class CustomerBalanceCalculator {
         .toList();
 
     final validPayments = payments
-        .where((payment) =>
-            payment.customerId == customerId &&
-            payment.status != PaymentStatus.voided)
+        .where(
+          (payment) =>
+              payment.customerId == customerId &&
+              payment.status != PaymentStatus.voided,
+        )
+        .toList();
+    final openingBalancePayments = validPayments
+        .where((payment) => payment.isOpeningBalancePayment)
+        .toList();
+    final orderPayments = validPayments
+        .where((payment) => !payment.isOpeningBalancePayment)
         .toList();
 
     var salesRevenue = 0.0;
@@ -119,9 +133,7 @@ abstract final class CustomerBalanceCalculator {
     for (final order in customerSalesOrders) {
       coveredOrderIds.add(order.id);
       final invoice = SalesContainerSyncHelper.preferActiveSingleInvoice(
-        customerSalesInvoices.where(
-          (item) => item.salesOrderId == order.id,
-        ),
+        customerSalesInvoices.where((item) => item.salesOrderId == order.id),
       );
       final finance = SalesContainerSyncHelper.financeForOrder(
         order: order,
@@ -130,7 +142,8 @@ abstract final class CustomerBalanceCalculator {
       salesRevenue += finance.charges;
       salesPaid += finance.paid;
 
-      final dueDate = invoice?.dueDate ??
+      final dueDate =
+          invoice?.dueDate ??
           order.paymentDueDate ??
           order.expectedDeliveryDate;
       if (finance.due > 0 && dueDate != null) {
@@ -183,7 +196,7 @@ abstract final class CustomerBalanceCalculator {
         order: order,
         loads: customerJobWorkLoads,
         invoices: orderInvoices,
-        payments: validPayments,
+        payments: orderPayments,
         siblingOrderIds: siblingOrderIds,
         attachDanglingCustomerPayments: siblingOrderIds.isEmpty,
       );
@@ -220,21 +233,45 @@ abstract final class CustomerBalanceCalculator {
       }
     }
 
-    final paymentCash = validPayments.fold<double>(
+    final openingPaid = openingBalancePayments.fold<double>(
+      0,
+      (sum, payment) => sum + payment.amount,
+    );
+    final openingBalancePaid = double.parse(openingPaid.toStringAsFixed(2));
+    final openingBalanceRemaining = double.parse(
+      (customer.openingBalance - openingBalancePaid)
+          .clamp(0.0, double.infinity)
+          .toStringAsFixed(2),
+    );
+
+    final orderPaymentCash = orderPayments.fold<double>(
       0,
       (sum, payment) => sum + payment.amount,
     );
 
-    final totalRevenue = double.parse((salesRevenue + jobWorkRevenue).toStringAsFixed(2));
-    final rollupPaid = double.parse((salesPaid + jobWorkPaid).toStringAsFixed(2));
-    final totalPaid = validPayments.isNotEmpty
-        ? double.parse(paymentCash.toStringAsFixed(2))
-        : rollupPaid;
-    final netCalculatedDue = double.parse(
-      (customer.openingBalance + totalRevenue - totalPaid).toStringAsFixed(2),
+    final totalRevenue = double.parse(
+      (salesRevenue + jobWorkRevenue).toStringAsFixed(2),
     );
-    final totalDue = netCalculatedDue > 0 ? netCalculatedDue : 0.0;
-    final unallocatedCredit = netCalculatedDue < 0 ? (-netCalculatedDue) : 0.0;
+    final rollupPaid = double.parse(
+      (salesPaid + jobWorkPaid).toStringAsFixed(2),
+    );
+    final orderPaid = orderPayments.isNotEmpty
+        ? double.parse(orderPaymentCash.toStringAsFixed(2))
+        : rollupPaid;
+    final totalPaid = double.parse(
+      (orderPaid + openingBalancePaid).toStringAsFixed(2),
+    );
+
+    // Job Work / Sales cash stays on those orders. It must not pay down
+    // the customer's opening balance.
+    final orderNet = double.parse(
+      (totalRevenue - orderPaid).toStringAsFixed(2),
+    );
+    final orderDue = orderNet > 0 ? orderNet : 0.0;
+    final unallocatedCredit = orderNet < 0 ? (-orderNet) : 0.0;
+    final totalDue = double.parse(
+      (openingBalanceRemaining + orderDue).toStringAsFixed(2),
+    );
 
     final CustomerBalanceStatus balanceStatus;
     if (unallocatedCredit > 0) {
@@ -269,6 +306,8 @@ abstract final class CustomerBalanceCalculator {
     return CustomerFinancialSummary(
       customerId: customerId,
       openingBalance: customer.openingBalance,
+      openingBalancePaid: openingBalancePaid,
+      openingBalanceRemaining: openingBalanceRemaining,
       totalRevenue: totalRevenue,
       totalPaid: totalPaid,
       totalDue: totalDue,

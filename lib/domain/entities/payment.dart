@@ -51,16 +51,19 @@ class Payment extends Equatable {
   double get unallocatedAmount =>
       (amount - appliedAmount).clamp(0.0, double.infinity).toDouble();
 
-  bool get isCreditApplication =>
-      amount <= 0.005 && appliedAmount > 0.005;
+  bool get isCreditApplication => amount <= 0.005 && appliedAmount > 0.005;
+
+  bool get isOpeningBalancePayment => invoiceType == InvoiceType.openingBalance;
 
   static double unallocatedTotal(Iterable<Payment> payments) {
     final valid = payments.where(
       (payment) => payment.status != PaymentStatus.voided,
     );
     final cash = valid.fold<double>(0, (sum, payment) => sum + payment.amount);
-    final applied =
-        valid.fold<double>(0, (sum, payment) => sum + payment.appliedAmount);
+    final applied = valid.fold<double>(
+      0,
+      (sum, payment) => sum + payment.appliedAmount,
+    );
     return (cash - applied).clamp(0.0, double.infinity).toDouble();
   }
 
@@ -108,23 +111,23 @@ class Payment extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        factoryId,
-        customerId,
-        customerName,
-        invoiceId,
-        invoiceType,
-        invoiceNumber,
-        amount,
-        appliedAmount,
-        method,
-        paymentDate,
-        reference,
-        notes,
-        createdAt,
-        isAdvance,
-        orderId,
-        loadId,
-        status,
-      ];
+    id,
+    factoryId,
+    customerId,
+    customerName,
+    invoiceId,
+    invoiceType,
+    invoiceNumber,
+    amount,
+    appliedAmount,
+    method,
+    paymentDate,
+    reference,
+    notes,
+    createdAt,
+    isAdvance,
+    orderId,
+    loadId,
+    status,
+  ];
 }
