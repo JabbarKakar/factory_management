@@ -191,9 +191,9 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
                       TableRow(
                         children: [
                           _TableCell(
-                            text: DateFormat(
-                              isCompact ? 'd MMM' : 'd MMM yyyy',
-                            ).format(payment.paymentDate),
+                            text: DateFormat('d MMM yyyy').format(
+                              payment.paymentDate,
+                            ),
                           ),
                           _TableCell(text: payment.method.label),
                           _TableCell(
