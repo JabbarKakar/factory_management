@@ -13,7 +13,6 @@ import '../../widgets/customers/customer_balance_indicator.dart';
 import '../../widgets/customers/customer_detail_hero.dart';
 import '../../widgets/customers/customer_ledger_section.dart';
 import '../../widgets/customers/customer_opening_balance_section.dart';
-import '../../widgets/customers/customer_orders_summary_section.dart';
 import '../../widgets/dashboard/dashboard_surface.dart';
 import '../../widgets/job_work/job_work_detail_row.dart';
 import '../../widgets/job_work/job_work_detail_section.dart';
@@ -88,8 +87,11 @@ class CustomerDetailScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
-              CustomerDetailHero(customer: customer),
-              CustomerOrdersSummarySection(customer: customer),
+              CustomerDetailHero(
+                customer: customer,
+                jobWorkOrderCount: state.jobWorkOrderCount,
+                salesOrderCount: state.salesOrderCount,
+              ),
               JobWorkDetailSection(
                 title: AppStrings.accountSummary,
                 icon: Icons.payments_outlined,

@@ -9,9 +9,22 @@ import 'customer_balance_indicator.dart';
 import 'service_type_chip.dart';
 
 class CustomerDetailHero extends StatelessWidget {
-  const CustomerDetailHero({required this.customer, super.key});
+  const CustomerDetailHero({
+    required this.customer,
+    this.jobWorkOrderCount = 0,
+    this.salesOrderCount = 0,
+    super.key,
+  });
 
   final Customer customer;
+  final int jobWorkOrderCount;
+  final int salesOrderCount;
+
+  bool get _tracksJobWork =>
+      customer.serviceType != CustomerServiceType.buyer;
+
+  bool get _tracksSales =>
+      customer.serviceType != CustomerServiceType.jobWork;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +94,27 @@ class CustomerDetailHero extends StatelessWidget {
                           ),
                         ],
                       ),
+                      if (_showJobWorkCount || _showSalesCount) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            if (_showJobWorkCount)
+                              _OrderCountChip(
+                                icon: Icons.content_cut_outlined,
+                                label:
+                                    '${AppStrings.jobWorkOrdersLabel}: $jobWorkOrderCount',
+                              ),
+                            if (_showSalesCount)
+                              _OrderCountChip(
+                                icon: Icons.shopping_cart_outlined,
+                                label:
+                                    '${AppStrings.salesOrdersLabel}: $salesOrderCount',
+                              ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       Divider(
                         height: 1,
@@ -143,6 +177,22 @@ class CustomerDetailHero extends StatelessWidget {
     );
   }
 
+  bool get _showJobWorkCount {
+    if (!_tracksJobWork) return false;
+    if (customer.serviceType == CustomerServiceType.other) {
+      return jobWorkOrderCount > 0;
+    }
+    return true;
+  }
+
+  bool get _showSalesCount {
+    if (!_tracksSales) return false;
+    if (customer.serviceType == CustomerServiceType.other) {
+      return salesOrderCount > 0;
+    }
+    return true;
+  }
+
   Color _accentFor(CustomerBalanceStatus status) {
     return switch (status) {
       CustomerBalanceStatus.paidUp => AppColors.success,
@@ -152,5 +202,39 @@ class CustomerDetailHero extends StatelessWidget {
       CustomerBalanceStatus.outstanding => AppColors.error,
       CustomerBalanceStatus.inCredit => AppColors.primary,
     };
+  }
+}
+
+class _OrderCountChip extends StatelessWidget {
+  const _OrderCountChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

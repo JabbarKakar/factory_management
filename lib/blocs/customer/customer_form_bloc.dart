@@ -192,6 +192,8 @@ class CustomerFormBloc extends Bloc<CustomerFormEvent, CustomerFormState> {
         errorMessage: null,
         openingBalancePaid: summary.openingBalancePaid,
         openingBalanceRemaining: summary.openingBalanceRemaining,
+        jobWorkOrderCount: summary.jobWorkOrderCount,
+        salesOrderCount: summary.salesOrderCount,
       ),
     );
   }
