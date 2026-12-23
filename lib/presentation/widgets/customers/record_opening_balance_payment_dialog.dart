@@ -140,128 +140,187 @@ class _RecordOpeningBalancePaymentDialogState
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final outline = theme.colorScheme.outline.withValues(
+      alpha: isDark ? 0.35 : 0.45,
+    );
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: AppBottomSheet(
-        title: AppStrings.payOpeningBalance,
-        icon: Icons.account_balance_wallet_outlined,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  widget.customer.name,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${AppStrings.openingBalanceRemaining}: ${Formatters.currencyPkr(widget.remaining)}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _amountController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [ThousandsTextInputFormatter()],
-                  style: AppFormFields.valueStyle(context),
-                  decoration: AppFormFields.decoration(
-                    context,
-                    label: AppStrings.wagePaymentAmount,
-                  ),
-                  validator: (value) {
-                    final amount =
-                        ThousandsTextInputFormatter.tryParseDouble(
-                          value ?? '',
-                        ) ??
-                        0;
-                    if (amount <= 0) return AppStrings.amountMustBePositive;
-                    if (amount > widget.remaining + 0.005) {
-                      return AppStrings.openingBalancePaymentExceedsRemaining;
-                    }
-                    return null;
-                  },
-                ),
-                AppFormFields.gap,
-                DropdownButtonFormField<PaymentMethod>(
-                  initialValue: _paymentMethod,
-                  style: AppFormFields.valueStyle(context),
-                  decoration: AppFormFields.decoration(
-                    context,
-                    label: AppStrings.paymentMethod,
-                  ),
-                  items: PaymentMethod.values
-                      .map(
-                        (method) => DropdownMenuItem(
-                          value: method,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        ),
+        child: AppBottomSheet(
+          title: AppStrings.payOpeningBalance,
+          subtitle: widget.customer.name,
+          icon: Icons.payments_outlined,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: outline),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
                           child: Text(
-                            method.label,
-                            style: const TextStyle(fontSize: 13),
+                            AppStrings.remaining,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      )
-                      .toList(),
-                  onChanged: _isSubmitting
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            setState(() => _paymentMethod = value);
-                          }
-                        },
-                ),
-                AppFormFields.gap,
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    AppStrings.wagePaymentDate,
-                    style: Theme.of(context).textTheme.bodySmall,
+                        Text(
+                          Formatters.currencyPkr(widget.remaining),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                            color: widget.remaining > 0.005
+                                ? theme.colorScheme.primary
+                                : AppColors.success,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  subtitle: Text(DateFormat.yMMMd().format(_paymentDate)),
-                  trailing: const Icon(Icons.calendar_today_outlined, size: 18),
-                  onTap: _isSubmitting ? null : _pickDate,
-                ),
-                AppFormFields.gap,
-                TextFormField(
-                  controller: _referenceController,
-                  style: AppFormFields.valueStyle(context),
-                  decoration: AppFormFields.decoration(
-                    context,
-                    label: AppStrings.reference,
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _amountController,
+                    enabled: !_isSubmitting,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      ThousandsTextInputFormatter(
+                        allowDecimal: true,
+                        decimalDigits: 2,
+                      ),
+                    ],
+                    style: AppFormFields.valueStyle(context),
+                    decoration: AppFormFields.decoration(
+                      context,
+                      label: AppStrings.wagePaymentAmount,
+                      hint:
+                          '${AppStrings.remaining} ${Formatters.currencyPkr(widget.remaining)}',
+                    ),
+                    validator: (value) {
+                      final amount =
+                          ThousandsTextInputFormatter.tryParseDouble(
+                            value ?? '',
+                          ) ??
+                          0;
+                      if (amount <= 0) return AppStrings.amountMustBePositive;
+                      if (amount > widget.remaining + 0.005) {
+                        return AppStrings
+                            .openingBalancePaymentExceedsRemaining;
+                      }
+                      return null;
+                    },
                   ),
-                ),
-                AppFormFields.gap,
-                TextFormField(
-                  controller: _notesController,
-                  style: AppFormFields.valueStyle(context),
-                  decoration: AppFormFields.decoration(
-                    context,
-                    label: AppStrings.notes,
+                  AppFormFields.gap,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppFormDateField(
+                          label: AppStrings.wagePaymentDate,
+                          value: DateFormat.yMMMd().format(_paymentDate),
+                          onTap: _isSubmitting ? null : _pickDate,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: DropdownButtonFormField<PaymentMethod>(
+                          key: ValueKey(_paymentMethod),
+                          initialValue: _paymentMethod,
+                          style: AppFormFields.valueStyle(context),
+                          decoration: AppFormFields.decoration(
+                            context,
+                            label: AppStrings.paymentMethod,
+                          ),
+                          items: PaymentMethod.values
+                              .map(
+                                (method) => DropdownMenuItem(
+                                  value: method,
+                                  child: Text(
+                                    method.label,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: _isSubmitting
+                              ? null
+                              : (value) {
+                                  if (value != null) {
+                                    setState(() => _paymentMethod = value);
+                                  }
+                                },
+                        ),
+                      ),
+                    ],
                   ),
-                  maxLines: 2,
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: _isSubmitting ? null : _submit,
-                  icon: _isSubmitting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check_circle_outline, size: 18),
-                  label: const Text(AppStrings.recordPayment),
-                ),
-              ],
+                  AppFormFields.gap,
+                  TextFormField(
+                    controller: _referenceController,
+                    enabled: !_isSubmitting,
+                    style: AppFormFields.valueStyle(context),
+                    decoration: AppFormFields.decoration(
+                      context,
+                      label: AppStrings.reference,
+                    ),
+                  ),
+                  AppFormFields.gap,
+                  TextFormField(
+                    controller: _notesController,
+                    enabled: !_isSubmitting,
+                    style: AppFormFields.valueStyle(context),
+                    decoration: AppFormFields.decoration(
+                      context,
+                      label: AppStrings.notes,
+                    ),
+                    maxLines: 2,
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: _isSubmitting ? null : _submit,
+                    icon: _isSubmitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check_circle_outline, size: 18),
+                    label: const Text(
+                      AppStrings.recordPayment,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
