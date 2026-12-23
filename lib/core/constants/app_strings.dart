@@ -591,6 +591,15 @@ abstract final class AppStrings {
   static const String savePayment = 'Save Payment';
   static const String noPaymentsYet = 'No payments recorded yet';
   static const String accountLedger = 'Account Ledger';
+  static const String customerJobWorkSizes = 'Job Work Sizes';
+  static const String customerJobWorkSizesSubtitle =
+      'All-time cutting sizes across every Job Work and Load';
+  static const String customerJobWorkSizesLoadError =
+      'Could not load Job Work sizes';
+  static const String noCustomerJobWorkSizes =
+      'No cutting sizes recorded for this customer yet';
+  static const String otherSizes = 'Other Sizes';
+  static const String allTimeTotals = 'All-time totals';
   static const String ledgerPeriod = 'Ledger Period';
   static const String ledgerOpeningBalanceNote =
       'Balance includes remaining opening balance plus unpaid invoices.';

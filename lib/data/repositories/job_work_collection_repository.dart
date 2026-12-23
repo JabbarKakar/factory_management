@@ -30,16 +30,17 @@ class JobWorkCollectionRepository {
     JobWorkRepository? jobWorkRepository,
     JobWorkLoadRepository? loadRepository,
     SequenceNumberService? sequenceNumberService,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _jobWorkRepository =
-            jobWorkRepository ?? JobWorkRepository(firestore: firestore),
-        _loadRepository = loadRepository ??
-            JobWorkLoadRepository(
-              firestore: firestore,
-              jobWorkRepository: jobWorkRepository,
-            ),
-        _sequenceNumberService =
-            sequenceNumberService ?? SequenceNumberService(firestore: firestore);
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _jobWorkRepository =
+           jobWorkRepository ?? JobWorkRepository(firestore: firestore),
+       _loadRepository =
+           loadRepository ??
+           JobWorkLoadRepository(
+             firestore: firestore,
+             jobWorkRepository: jobWorkRepository,
+           ),
+       _sequenceNumberService =
+           sequenceNumberService ?? SequenceNumberService(firestore: firestore);
 
   final FirebaseFirestore _firestore;
   final JobWorkRepository _jobWorkRepository;
@@ -51,18 +52,16 @@ class JobWorkCollectionRepository {
       trackedCollection(_firestore, 'jobWorkCollections');
 
   Stream<List<JobWorkCollection>> watchCollections(String factoryId) {
-    return _collectionsQuery(factoryId).snapshots().map(
-      (snapshot) {
-        final collections = snapshot.docs
-            .map(
-              (doc) => JobWorkCollectionModel.fromFirestore(doc.id, doc.data()),
-            )
-            .map((model) => model.toEntity())
-            .toList();
-        collections.sort((a, b) => b.collectedAt.compareTo(a.collectedAt));
-        return collections;
-      },
-    );
+    return _collectionsQuery(factoryId).snapshots().map((snapshot) {
+      final collections = snapshot.docs
+          .map(
+            (doc) => JobWorkCollectionModel.fromFirestore(doc.id, doc.data()),
+          )
+          .map((model) => model.toEntity())
+          .toList();
+      collections.sort((a, b) => b.collectedAt.compareTo(a.collectedAt));
+      return collections;
+    });
   }
 
   Future<List<JobWorkCollection>> getCollections(
@@ -71,9 +70,7 @@ class JobWorkCollectionRepository {
   }) async {
     final snapshot = await _collectionsQuery(factoryId, limit: limit).get();
     final collections = snapshot.docs
-        .map(
-          (doc) => JobWorkCollectionModel.fromFirestore(doc.id, doc.data()),
-        )
+        .map((doc) => JobWorkCollectionModel.fromFirestore(doc.id, doc.data()))
         .map((model) => model.toEntity())
         .toList();
     collections.sort((a, b) => b.collectedAt.compareTo(a.collectedAt));
@@ -99,13 +96,32 @@ class JobWorkCollectionRepository {
         .where('jobWorkOrderId', isEqualTo: jobWorkOrderId)
         .snapshots()
         .map((snapshot) {
-      final collections = snapshot.docs
-          .map((doc) => JobWorkCollectionModel.fromFirestore(doc.id, doc.data()))
-          .map((model) => model.toEntity())
-          .toList();
-      collections.sort((a, b) => b.collectedAt.compareTo(a.collectedAt));
-      return collections;
-    });
+          final collections = snapshot.docs
+              .map(
+                (doc) =>
+                    JobWorkCollectionModel.fromFirestore(doc.id, doc.data()),
+              )
+              .map((model) => model.toEntity())
+              .toList();
+          collections.sort((a, b) => b.collectedAt.compareTo(a.collectedAt));
+          return collections;
+        });
+  }
+
+  Future<List<JobWorkCollection>> getCollectionsForCustomer({
+    required String factoryId,
+    required String customerId,
+  }) async {
+    final snapshot = await _collection
+        .where('factoryId', isEqualTo: factoryId)
+        .where('customerId', isEqualTo: customerId)
+        .get();
+    final collections = snapshot.docs
+        .map((doc) => JobWorkCollectionModel.fromFirestore(doc.id, doc.data()))
+        .map((model) => model.toEntity())
+        .toList();
+    collections.sort((a, b) => b.collectedAt.compareTo(a.collectedAt));
+    return collections;
   }
 
   Future<List<JobWorkCollection>> fetchCollectionsForJobWork({
@@ -228,8 +244,10 @@ class JobWorkCollectionRepository {
     final doc = await docRef.get();
     if (!doc.exists || doc.data() == null) return;
 
-    final collection =
-        JobWorkCollectionModel.fromFirestore(doc.id, doc.data()!).toEntity();
+    final collection = JobWorkCollectionModel.fromFirestore(
+      doc.id,
+      doc.data()!,
+    ).toEntity();
     await docRef.update({
       'status': JobWorkCollectionStatus.cancelled.name,
       'updatedAt': FieldValue.serverTimestamp(),
@@ -246,8 +264,10 @@ class JobWorkCollectionRepository {
     final doc = await docRef.get();
     if (!doc.exists || doc.data() == null) return;
 
-    final collection =
-        JobWorkCollectionModel.fromFirestore(doc.id, doc.data()!).toEntity();
+    final collection = JobWorkCollectionModel.fromFirestore(
+      doc.id,
+      doc.data()!,
+    ).toEntity();
     await docRef.delete();
 
     if (collection.loadId != null && collection.loadId!.isNotEmpty) {
@@ -308,9 +328,9 @@ class JobWorkCollectionRepository {
     );
     final targetStatus =
         JobWorkCollectionStatusHelper.resolveTargetStatusForLoad(
-      load: load,
-      collections: collections,
-    );
+          load: load,
+          collections: collections,
+        );
     if (targetStatus == null || targetStatus == load.status) return;
 
     await _loadRepository.updateLoad(load.copyWith(status: targetStatus));

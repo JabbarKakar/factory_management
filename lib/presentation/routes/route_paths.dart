@@ -103,6 +103,9 @@ abstract final class RoutePaths {
   static String customerStatement(String id) => '/customers/statement/$id';
 
   static String customerLedger(String id) => '/customers/ledger/$id';
+
+  static String customerJobWorkSizes(String id) =>
+      '/customers/job-work-sizes/$id';
   static const String sales = '/sales';
   static const String salesAdd = '/sales/add';
 

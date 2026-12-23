@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../blocs/customer/customer_form_bloc.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../domain/enums/app_module_enums.dart';
+import '../../../domain/enums/customer_enums.dart';
 import '../../routes/route_paths.dart';
 import '../../utils/user_permissions_context.dart';
 import '../../widgets/customers/customer_account_summary_section.dart';
@@ -19,6 +20,17 @@ class CustomerDetailScreen extends StatelessWidget {
   const CustomerDetailScreen({required this.customerId, super.key});
 
   final String customerId;
+
+  bool _showJobWorkSizesButton(
+    CustomerServiceType serviceType,
+    int jobWorkOrderCount,
+  ) {
+    if (serviceType == CustomerServiceType.buyer) return false;
+    if (serviceType == CustomerServiceType.other) {
+      return jobWorkOrderCount > 0;
+    }
+    return true;
+  }
 
   String _formatAddress(String? street, String? city, String? province) {
     final parts = [street, city, province]
@@ -90,6 +102,32 @@ class CustomerDetailScreen extends StatelessWidget {
                 jobWorkOrderCount: state.jobWorkOrderCount,
                 salesOrderCount: state.salesOrderCount,
               ),
+              if (_showJobWorkSizesButton(
+                customer.serviceType,
+                state.jobWorkOrderCount,
+              ))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: DashboardSurfaceCard(
+                    compact: true,
+                    borderRadius: 14,
+                    padding: const EdgeInsets.all(12),
+                    child: FilledButton.icon(
+                      onPressed: () => context.push(
+                        RoutePaths.customerJobWorkSizes(customer.id),
+                      ),
+                      icon: const Icon(Icons.content_cut_outlined, size: 16),
+                      label: const Text(
+                        AppStrings.customerJobWorkSizes,
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                    ),
+                  ),
+                ),
               CustomerAccountSummarySection(
                 customer: customer,
                 openingBalancePaid: state.openingBalancePaid,

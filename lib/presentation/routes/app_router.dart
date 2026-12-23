@@ -73,6 +73,7 @@ import '../screens/auth/sign_up_screen.dart';
 import '../screens/auth/accept_invite_screen.dart';
 import '../screens/customers/customer_statement_screen.dart';
 import '../screens/customers/customer_ledger_screen.dart';
+import '../screens/customers/customer_job_work_sizes_screen.dart';
 import '../screens/customers/add_edit_customer_screen.dart';
 import '../screens/customers/customer_detail_screen.dart';
 import '../screens/customers/customers_screen.dart';
@@ -1813,6 +1814,19 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                       return MaterialPage<void>(
                         key: state.pageKey,
                         child: CustomerLedgerScreen(customerId: customerId),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'job-work-sizes/:customerId',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final customerId = state.pathParameters['customerId']!;
+                      return MaterialPage<void>(
+                        key: state.pageKey,
+                        child: CustomerJobWorkSizesScreen(
+                          customerId: customerId,
+                        ),
                       );
                     },
                   ),

@@ -11,6 +11,7 @@ class JobWorkDetailSection extends StatelessWidget {
     this.collapsible = false,
     this.initiallyExpanded = false,
     this.subtitle,
+    this.subtitleMaxLines = 1,
     super.key,
   });
 
@@ -21,6 +22,7 @@ class JobWorkDetailSection extends StatelessWidget {
   final bool collapsible;
   final bool initiallyExpanded;
   final String? subtitle;
+  final int subtitleMaxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +62,7 @@ class JobWorkDetailSection extends StatelessWidget {
                       ? null
                       : Text(
                           subtitle!,
-                          maxLines: 1,
+                          maxLines: subtitleMaxLines,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
@@ -68,10 +70,7 @@ class JobWorkDetailSection extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                  children: [
-                    divider,
-                    child,
-                  ],
+                  children: [divider, child],
                 ),
               )
             : Column(
@@ -100,12 +99,13 @@ class JobWorkDetailSection extends StatelessWidget {
                                 const SizedBox(height: 1),
                                 Text(
                                   subtitle!,
-                                  maxLines: 1,
+                                  maxLines: subtitleMaxLines,
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w600,
+                                    height: 1.25,
                                   ),
                                 ),
                               ],
@@ -147,11 +147,7 @@ class _SectionIcon extends StatelessWidget {
         color: theme.colorScheme.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Icon(
-        icon,
-        size: 15,
-        color: theme.colorScheme.primary,
-      ),
+      child: Icon(icon, size: 15, color: theme.colorScheme.primary),
     );
   }
 }
