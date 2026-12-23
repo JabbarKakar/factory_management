@@ -37,3 +37,16 @@ final class EmployeeListFilterChanged extends EmployeeListEvent {
   @override
   List<Object?> get props => [filter];
 }
+
+final class EmployeeListDeleteRequested extends EmployeeListEvent {
+  const EmployeeListDeleteRequested(this.employeeId);
+
+  final String employeeId;
+
+  @override
+  List<Object?> get props => [employeeId];
+}
+
+final class EmployeeListSnackbarCleared extends EmployeeListEvent {
+  const EmployeeListSnackbarCleared();
+}

@@ -6,7 +6,9 @@ import 'package:intl/intl.dart';
 import '../../../blocs/labour/employee_detail_bloc.dart';
 import '../../../blocs/labour/employee_salary_bloc.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/di/injection.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../data/repositories/employee_repository.dart';
 import '../../../domain/enums/app_module_enums.dart';
 import '../../../domain/enums/factory_role_enums.dart';
 import '../../../domain/extensions/app_user_permissions.dart';
@@ -27,6 +29,36 @@ class EmployeeDetailScreen extends StatelessWidget {
   const EmployeeDetailScreen({required this.employeeId, super.key});
 
   final String employeeId;
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await AppConfirmDialog.show(
+      context,
+      title: AppStrings.deleteEmployeeTitle,
+      message: AppStrings.deleteEmployeeMessage,
+      confirmLabel: AppStrings.delete,
+      destructive: true,
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await getIt<EmployeeRepository>().deleteEmployee(employeeId);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.employeeDeleted)),
+      );
+      if (context.canPop()) {
+        context.pop();
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Could not delete worker. Please try again.'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +145,12 @@ class EmployeeDetailScreen extends StatelessWidget {
                         ),
                         icon: const Icon(Icons.edit_outlined),
                         tooltip: AppStrings.editEmployee,
+                      ),
+                    if (context.userCanDelete(AppModule.labour))
+                      IconButton(
+                        onPressed: () => _confirmDelete(context),
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        tooltip: AppStrings.delete,
                       ),
                   ],
                 ),

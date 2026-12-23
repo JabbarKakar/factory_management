@@ -27,12 +27,14 @@ class RecordWagePaymentSheet extends StatefulWidget {
     BuildContext context, {
     required Employee employee,
     MonthlyLedger? ledger,
+    EmployeeSalaryBloc? salaryBloc,
   }) {
+    final bloc = salaryBloc ?? context.read<EmployeeSalaryBloc>();
     return AppBottomSheet.show<void>(
       context,
       isScrollControlled: true,
       child: BlocProvider.value(
-        value: context.read<EmployeeSalaryBloc>(),
+        value: bloc,
         child: RecordWagePaymentSheet(employee: employee, ledger: ledger),
       ),
     );
@@ -89,17 +91,17 @@ class _RecordWagePaymentSheetState extends State<RecordWagePaymentSheet> {
     if (user == null) return;
 
     context.read<EmployeeSalaryBloc>().add(
-          EmployeeSalaryPaymentRequested(
-            amount: amount,
-            paymentMethod: _paymentMethod,
-            recordedBy: user.id,
-            recordedByName: user.name,
-            notes: _notesController.text.trim().isEmpty
-                ? null
-                : _notesController.text.trim(),
-            paymentDate: _paymentDate,
-          ),
-        );
+      EmployeeSalaryPaymentRequested(
+        amount: amount,
+        paymentMethod: _paymentMethod,
+        recordedBy: user.id,
+        recordedByName: user.name,
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
+        paymentDate: _paymentDate,
+      ),
+    );
     Navigator.of(context).pop();
   }
 
@@ -107,8 +109,9 @@ class _RecordWagePaymentSheetState extends State<RecordWagePaymentSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final outline =
-        theme.colorScheme.outline.withValues(alpha: isDark ? 0.35 : 0.45);
+    final outline = theme.colorScheme.outline.withValues(
+      alpha: isDark ? 0.35 : 0.45,
+    );
     final remaining = _remaining;
 
     return Padding(
@@ -189,8 +192,8 @@ class _RecordWagePaymentSheetState extends State<RecordWagePaymentSheet> {
                               color: remaining > 0.005
                                   ? AppColors.warning
                                   : remaining < -0.005
-                                      ? AppColors.error
-                                      : AppColors.success,
+                                  ? AppColors.error
+                                  : AppColors.success,
                               bold: true,
                             ),
                           ),
@@ -222,8 +225,9 @@ class _RecordWagePaymentSheetState extends State<RecordWagePaymentSheet> {
                       if (value == null || value.trim().isEmpty) {
                         return AppStrings.enterPaymentAmount;
                       }
-                      final parsed =
-                          ThousandsTextInputFormatter.tryParseDouble(value);
+                      final parsed = ThousandsTextInputFormatter.tryParseDouble(
+                        value,
+                      );
                       if (parsed == null || parsed <= 0) {
                         return AppStrings.amountMustBePositive;
                       }

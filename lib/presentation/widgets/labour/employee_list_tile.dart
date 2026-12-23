@@ -2,25 +2,31 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/employee.dart';
+import '../tile_options_menu.dart';
 import 'employee_status_badge.dart';
 
 class EmployeeListTile extends StatelessWidget {
   const EmployeeListTile({
     required this.employee,
     required this.onTap,
+    this.menuActions = const [],
+    this.isBusy = false,
     super.key,
   });
 
   final Employee employee;
   final VoidCallback onTap;
+  final List<TileMenuAction> menuActions;
+  final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final isDark = theme.brightness == Brightness.dark;
-    final outline =
-        theme.colorScheme.outline.withValues(alpha: isDark ? 0.35 : 0.45);
+    final outline = theme.colorScheme.outline.withValues(
+      alpha: isDark ? 0.35 : 0.45,
+    );
     final accent = employeeStatusAccent(employee.status);
     const cardShape = BorderRadius.only(
       topRight: Radius.circular(14),
@@ -32,7 +38,7 @@ class EmployeeListTile extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: isBusy ? null : onTap,
           borderRadius: cardShape,
           child: Ink(
             decoration: BoxDecoration(
@@ -47,7 +53,7 @@ class EmployeeListTile extends StatelessWidget {
                   Container(width: 3, color: accent),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+                      padding: const EdgeInsets.fromLTRB(12, 11, 8, 11),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -120,14 +126,18 @@ class EmployeeListTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: muted.withValues(alpha: 0.7),
-                    ),
-                  ),
+                  if (menuActions.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Center(
+                        child: TileOptionsButton(
+                          isBusy: isBusy,
+                          actions: menuActions,
+                        ),
+                      ),
+                    )
+                  else
+                    const SizedBox(width: 10),
                 ],
               ),
             ),
@@ -139,10 +149,7 @@ class EmployeeListTile extends StatelessWidget {
 }
 
 class _MetaChip extends StatelessWidget {
-  const _MetaChip({
-    required this.icon,
-    required this.label,
-  });
+  const _MetaChip({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
@@ -154,8 +161,9 @@ class _MetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest
-            .withValues(alpha: 0.55),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(
+          alpha: 0.55,
+        ),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(

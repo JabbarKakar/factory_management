@@ -37,7 +37,7 @@ class TileOptionsButton extends StatelessWidget {
     final size = box.size;
     final screenSize = MediaQuery.sizeOf(context);
 
-    const menuWidth = 168.0;
+    const menuWidth = 188.0;
     var left = offset.dx + size.width - menuWidth;
     final top = offset.dy + size.height + 1;
     left = left.clamp(8.0, screenSize.width - menuWidth - 8.0);
@@ -114,10 +114,7 @@ class TileOptionsButton extends StatelessWidget {
                 color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(8),
                 clipBehavior: Clip.antiAlias,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: rows,
-                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: rows),
               ),
             ),
           ],
@@ -138,10 +135,7 @@ class TileOptionsButton extends StatelessWidget {
         child: SizedBox(
           width: 18,
           height: 18,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: iconColor,
-          ),
+          child: CircularProgressIndicator(strokeWidth: 2, color: iconColor),
         ),
       );
     }
@@ -151,11 +145,7 @@ class TileOptionsButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(4),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-        child: Icon(
-          Icons.more_vert_rounded,
-          size: 20,
-          color: iconColor,
-        ),
+        child: Icon(Icons.more_vert_rounded, size: 20, color: iconColor),
       ),
     );
   }

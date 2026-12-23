@@ -9,7 +9,8 @@ abstract final class AppStrings {
   static const String login = 'Login';
   static const String loginSubtitle = 'Sign in to manage your factory';
   static const String signUp = 'Create Account';
-  static const String signUpSubtitle = 'Register your factory and become the owner';
+  static const String signUpSubtitle =
+      'Register your factory and become the owner';
   static const String createFactoryAccount = 'Create factory account';
   static const String haveInviteAccept = 'Have an invite code? Join a team';
   static const String alreadyHaveAccount = 'Already have an account? Sign in';
@@ -41,8 +42,10 @@ abstract final class AppStrings {
   static const String factoryAddress = 'Factory address';
   static const String factoryPhone = 'Factory phone';
   static const String factoryProfileSaved = 'Factory profile saved.';
-  static const String factoryProfileLoadError = 'Could not load factory profile.';
-  static const String factoryProfileSaveError = 'Could not save factory profile.';
+  static const String factoryProfileLoadError =
+      'Could not load factory profile.';
+  static const String factoryProfileSaveError =
+      'Could not save factory profile.';
   static const String readOnlyProfileNote =
       'You can view factory details. Only the owner can edit them.';
   static const String logout = 'Logout';
@@ -108,7 +111,8 @@ abstract final class AppStrings {
   static const String all = 'All';
   static const String noCustomersYet = 'No customers yet';
   static const String noCustomersFound = 'No customers found';
-  static const String addFirstCustomer = 'Add your first customer to get started';
+  static const String addFirstCustomer =
+      'Add your first customer to get started';
   static const String tryDifferentSearch = 'Try a different search or filter';
   static const String customersLoadError = 'Could not load customers';
   static const String retry = 'Retry';
@@ -141,8 +145,10 @@ abstract final class AppStrings {
   static const String cnicNtn = 'CNIC / NTN';
   static const String customerCategory = 'Category';
   static const String paymentTerms = 'Payment Terms';
-  static String get creditLimit => 'Credit Limit (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
-  static String get openingBalance => 'Opening Balance (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get creditLimit =>
+      'Credit Limit (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get openingBalance =>
+      'Opening Balance (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String referredBy = 'Referred By';
   static const String notes = 'Notes';
   static const String otherServiceDescription = 'Describe other services';
@@ -304,18 +310,23 @@ abstract final class AppStrings {
   static const String expectedOutput = 'Expected Output (sq. ft)';
   static const String specialInstructions = 'Special Instructions';
   static const String pricingModel = 'Pricing Model';
-  static String get agreedRate => 'Agreed Rate (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get agreedRate =>
+      'Agreed Rate (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String agreedRateRequired = 'Enter the agreed rate';
-  static String get ratePerTon => 'Rate Per Ton (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
-  static String get ratePerSqFt => 'Rate Per Sq. Ft (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
-  static String get ratePerBlock => 'Rate Per Block (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
-  static String get lumpSumRate => 'Lump Sum Rate (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
-  static String get smallStockPrice => 'Small Stock Price (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
-  static String get largeStockPrice => 'Large Stock Price (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
-  static const String smallStockPricePerSqFt =
-      'Small Sizes Price (Per Sq. Ft)';
-  static const String largeStockPricePerSqFt =
-      'Large Sizes Price (Per Sq. Ft)';
+  static String get ratePerTon =>
+      'Rate Per Ton (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get ratePerSqFt =>
+      'Rate Per Sq. Ft (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get ratePerBlock =>
+      'Rate Per Block (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get lumpSumRate =>
+      'Lump Sum Rate (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get smallStockPrice =>
+      'Small Stock Price (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get largeStockPrice =>
+      'Large Stock Price (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static const String smallStockPricePerSqFt = 'Small Sizes Price (Per Sq. Ft)';
+  static const String largeStockPricePerSqFt = 'Large Sizes Price (Per Sq. Ft)';
   static const String smallStockPriceRequired =
       'Enter small stock price for selected small sizes';
   static const String largeStockPriceRequired =
@@ -328,7 +339,8 @@ abstract final class AppStrings {
   static const String finalCuttingChargesRequired =
       'Enter or confirm final cutting charges';
   static const String cuttingChargesBreakdown = 'Charges Breakdown';
-  static String get advanceReceived => 'Advance Received (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get advanceReceived =>
+      'Advance Received (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String balanceDue = 'Balance Due';
   static const String paymentDueDate = 'Payment Due Date';
   static const String collectedDate = 'Collected Date';
@@ -469,7 +481,8 @@ abstract final class AppStrings {
   static const String sectionTotalAmount = 'Section Total Amount';
   static const String productionLockedFromShifts =
       'Production totals are calculated from shift logs. Use edit on each shift to correct stock output.';
-  static const String noStockProductionYet = 'No stock production recorded yet.';
+  static const String noStockProductionYet =
+      'No stock production recorded yet.';
   static const String piecesCannotBeNegative = 'Pieces cannot be negative';
   static const String priceCannotBeNegative = 'Price cannot be negative';
   static const String selectShift = 'Select shift';
@@ -493,7 +506,8 @@ abstract final class AppStrings {
   static const String blockCuttingProgress = 'Block Cutting Progress';
   static const String completed = 'Completed';
   static const String blocksCutRequired = 'Enter blocks cut for this shift';
-  static const String blocksCutCannotBeNegative = 'Blocks cut cannot be negative';
+  static const String blocksCutCannotBeNegative =
+      'Blocks cut cannot be negative';
   static String blocksCutExceedsRemaining(int remaining) =>
       'Only $remaining blocks remain';
   static const String blocksCutTotalExceeded =
@@ -537,7 +551,8 @@ abstract final class AppStrings {
   static const String amountDue = 'Amount Due';
   static const String lineItems = 'Line Items';
   static const String paymentHistory = 'Payment History';
-  static String get paymentAmount => 'Payment Amount (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get paymentAmount =>
+      'Payment Amount (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String paymentMethod = 'Payment Method';
   static const String paymentDate = 'Payment Date';
   static const String paymentReference = 'Reference / Cheque #';
@@ -555,7 +570,8 @@ abstract final class AppStrings {
       'Select a load with remaining due, then apply held credit against it.';
   static const String availableCredit = 'Available credit';
   static const String applyCreditToLoad = 'Apply to load';
-  static const String creditAppliedToLoad = 'Credit applied to the selected load';
+  static const String creditAppliedToLoad =
+      'Credit applied to the selected load';
   static const String noLoadDueForCredit =
       'Every load is paid. Credit stays on this customer until a load has remaining due.';
   static const String selectLoadToApplyCredit = 'Select a load';
@@ -588,7 +604,8 @@ abstract final class AppStrings {
   // Payment reminders / WhatsApp (Sprint 24)
   static const String sendPaymentReminder = 'Send WhatsApp Reminder';
   static const String paymentReminderSent = 'WhatsApp reminder opened';
-  static const String paymentReminderFailed = 'Could not send WhatsApp reminder';
+  static const String paymentReminderFailed =
+      'Could not send WhatsApp reminder';
   static const String paymentOverdueSince = 'Overdue since';
   static const String dearCustomer = 'Dear';
   static const String paymentReminderBody =
@@ -635,8 +652,7 @@ abstract final class AppStrings {
       '$signedPercent% $vsLabel';
   static String vsYesterdayPercent(String signedPercent) =>
       '$signedPercent% vs yesterday';
-  static String expensesOfDailyIncome(String percent) =>
-      '$percent% of income';
+  static String expensesOfDailyIncome(String percent) => '$percent% of income';
   static const String activeJobWork = 'Active Job Work';
   static const String activeSales = 'Active Agreements';
   static const String activeSalesOrders =
@@ -672,7 +688,8 @@ abstract final class AppStrings {
   static const String revenueChartEmpty =
       'No payments recorded in the last 30 days.';
   static const String revenueBreakdownTitle = 'Revenue Mix';
-  static const String revenueBreakdownSubtitle = 'Sales vs job work — this month';
+  static const String revenueBreakdownSubtitle =
+      'Sales vs job work — this month';
   static const String revenueBreakdownEmpty =
       'No payments recorded this month yet.';
   static const String recentActivityTitle = 'Recent Activity';
@@ -746,9 +763,11 @@ abstract final class AppStrings {
   static const String addSalesOrder = 'Add Order';
   static const String allOrders = 'All Orders';
   static const String showAllSales = 'Show All Sales';
-  static const String salesAgreementLoadError = 'Could not load sales agreements';
+  static const String salesAgreementLoadError =
+      'Could not load sales agreements';
   static const String noSalesAgreements = 'No sales agreements yet';
-  static const String noOrdersUnderAgreement = 'No orders under this agreement yet';
+  static const String noOrdersUnderAgreement =
+      'No orders under this agreement yet';
 
   // Sales (Sprint 8)
   static const String newSalesOrder = 'New Sales Order';
@@ -773,7 +792,8 @@ abstract final class AppStrings {
   static const String deleteSalesOrderTitle = 'Delete sales order?';
   static const String deleteSalesOrderMessage =
       'This will permanently remove the order. This action cannot be undone.';
-  static const String searchSalesOrders = 'Search order #, customer, variety...';
+  static const String searchSalesOrders =
+      'Search order #, customer, variety...';
   static const String noSalesOrdersYet = 'No sales orders yet';
   static const String noSalesOrdersFound = 'No sales orders found';
   static const String addFirstSalesOrder =
@@ -798,12 +818,15 @@ abstract final class AppStrings {
   static const String sizeThickness = 'Size / Thickness';
   static const String quantity = 'Quantity';
   static const String unit = 'Unit';
-  static String get unitRate => 'Unit Rate (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get unitRate =>
+      'Unit Rate (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String discountPercent = 'Discount %';
   static const String lineTotal = 'Line Total';
   static const String subtotal = 'Subtotal';
-  static String get orderDiscount => 'Order Discount (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
-  static String get taxAmount => 'Tax (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get orderDiscount =>
+      'Order Discount (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get taxAmount =>
+      'Tax (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String grandTotal = 'Grand Total';
   static const String salesInvoice = 'Sales Invoice';
   static const String salesAgreementNumber = 'Agreement #';
@@ -856,7 +879,8 @@ abstract final class AppStrings {
   static const String expenseDate = 'Expense Date';
   static const String expenseCategory = 'Category';
   static const String description = 'Description';
-  static String get amountPkr => 'Amount (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get amountPkr =>
+      'Amount (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String payeeName = 'Payee / Vendor';
   static const String billNumber = 'Bill / Invoice #';
   static const String factoryExpenses = 'Factory Expenses';
@@ -951,7 +975,8 @@ abstract final class AppStrings {
   static const String materialsSupplied = 'Materials Supplied';
   static const String purchaseHistory = 'Purchase History';
   static const String totalPurchases = 'Total Purchases';
-  static const String noPurchasesYet = 'No purchases linked to this supplier yet';
+  static const String noPurchasesYet =
+      'No purchases linked to this supplier yet';
   static const String noPurchasesHint =
       'Link expenses to this supplier when recording a purchase';
   static const String purchasesCount = 'purchase(s)';
@@ -984,7 +1009,8 @@ abstract final class AppStrings {
       'Track blocks, slabs, and consumables in/out';
   static const String searchRawMaterials = 'Search material type...';
   static const String noRawMaterialsFound = 'No materials match your filters';
-  static const String rawMaterialsLoadError = 'Could not load raw material stock';
+  static const String rawMaterialsLoadError =
+      'Could not load raw material stock';
   static const String stockIn = 'Stock In';
   static const String stockOut = 'Stock Out';
   static const String recordStockIn = 'Record Stock In';
@@ -1001,7 +1027,8 @@ abstract final class AppStrings {
   static const String lowStock = 'Low Stock';
   static const String lowStockMaterials = 'Low Stock Items';
   static const String inStock = 'In Stock';
-  static String get unitCostPkr => 'Unit Cost (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get unitCostPkr =>
+      'Unit Cost (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String totalCost = 'Total Cost';
   static const String receiptDate = 'Receipt Date';
   static const String movementDate = 'Movement Date';
@@ -1031,9 +1058,11 @@ abstract final class AppStrings {
   static const String productionBatchSaved = 'Production batch saved';
   static const String productionBatchNotFound = 'Production batch not found';
   static const String productionLoadError = 'Could not load production batches';
-  static const String searchProductionBatches = 'Search batch, product, variety...';
+  static const String searchProductionBatches =
+      'Search batch, product, variety...';
   static const String noProductionBatchesYet = 'No production batches yet';
-  static const String noProductionBatchesFound = 'No batches match your filters';
+  static const String noProductionBatchesFound =
+      'No batches match your filters';
   static const String noProductionBatchesHint =
       'Record a batch when you cut factory-owned stone into finished goods';
   static const String productionThisMonth = 'Usable output this month';
@@ -1043,7 +1072,8 @@ abstract final class AppStrings {
   static const String rawMaterialConsumed = 'Raw Material Consumed';
   static const String selectRawMaterial = 'Raw Material';
   static const String selectMaterial = 'Select material';
-  static const String selectRawMaterialRequired = 'Select raw material consumed';
+  static const String selectRawMaterialRequired =
+      'Select raw material consumed';
   static const String noRawMaterialInStock =
       'No materials in stock. Record stock in first.';
   static const String quantityConsumed = 'Quantity Consumed';
@@ -1070,14 +1100,12 @@ abstract final class AppStrings {
 
   // Finished goods inventory (Sprint 15)
   static const String finishedGoodsInventory = 'Finished Goods';
-  static const String finishedGoodsSubtitle =
-      'Slabs and tiles ready to sell';
+  static const String finishedGoodsSubtitle = 'Slabs and tiles ready to sell';
   static const String searchFinishedGoods = 'Search product, variety, grade...';
   static const String finishedGoodsLoadError =
       'Could not load finished goods inventory';
   static const String noFinishedGoodsYet = 'No finished goods in stock yet';
-  static const String noFinishedGoodsFound =
-      'No items match your filters';
+  static const String noFinishedGoodsFound = 'No items match your filters';
   static const String noFinishedGoodsHint =
       'Stock is added automatically when you record production batches';
   static const String totalInventoryValue = 'Total Inventory Value';
@@ -1098,7 +1126,8 @@ abstract final class AppStrings {
   static const String stockAdjustmentRecorded = 'Stock adjustment saved';
   static const String viewProductionBatch = 'View production batch';
   static const String fromProductionBatch = 'From production batch';
-  static String get unitCostPerSqFt => 'Unit Cost (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)} / sq. ft)';
+  static String get unitCostPerSqFt =>
+      'Unit Cost (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)} / sq. ft)';
   static const String adjustmentUnitCostHint =
       'Required for empty stock; optional when adding to existing stock';
   static const String adjustmentUnitCostRequired =
@@ -1114,6 +1143,11 @@ abstract final class AppStrings {
   static const String addEmployee = 'Add Worker';
   static const String editEmployee = 'Edit Worker';
   static const String employeeDetails = 'Worker Details';
+  static const String viewEmployee = 'View Worker';
+  static const String wageCycleClosedForPayment =
+      'This month is closed. Reopen it from Worker Details to record a payment.';
+  static const String wagePaymentLoadError =
+      'Could not load this worker\'s salary. Please try again.';
   static const String searchEmployees = 'Search name, ID, phone, role...';
   static const String employeesLoadError = 'Could not load workers';
   static const String noEmployeesYet = 'No workers added yet';
@@ -1128,7 +1162,8 @@ abstract final class AppStrings {
   static const String workerCategory = 'Job Category';
   static const String employmentType = 'Employment Type';
   static const String salaryType = 'Salary Type';
-  static String get rateAmount => 'Rate Amount (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get rateAmount =>
+      'Rate Amount (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String employeeJoinDate = 'Date of Joining';
   static const String employeeStatus = 'Status';
   static const String saveEmployee = 'Save Worker';
@@ -1271,7 +1306,8 @@ abstract final class AppStrings {
   static const String deliveryStatusUpdated = 'Delivery status updated';
   static const String saveDelivery = 'Schedule Delivery';
   static const String orderDeliveries = 'Deliveries';
-  static const String noOrderDeliveries = 'No deliveries scheduled for this order';
+  static const String noOrderDeliveries =
+      'No deliveries scheduled for this order';
   static const String remainingQuantityHint = 'remaining on order';
   static const String noRemainingQuantity =
       'All order quantities are already scheduled or delivered';
@@ -1326,15 +1362,15 @@ abstract final class AppStrings {
   static const String serialNumber = 'Serial Number';
   static const String purchaseInfo = 'Purchase Info';
   static const String purchaseDate = 'Purchase Date';
-  static String get purchaseCost => 'Purchase Cost (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get purchaseCost =>
+      'Purchase Cost (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String supplierVendor = 'Supplier / Vendor';
   static const String depreciationRate = 'Depreciation Rate (% per year)';
   static const String bookValue = 'Current Book Value';
   static const String maintenanceSchedule = 'Maintenance Schedule';
   static const String lastMaintenanceDate = 'Last Maintenance';
   static const String nextMaintenanceDue = 'Next Maintenance Due';
-  static const String maintenanceIntervalDays =
-      'Maintenance Interval (days)';
+  static const String maintenanceIntervalDays = 'Maintenance Interval (days)';
   static const String maintenanceHistory = 'Maintenance History';
   static const String noMaintenanceLogs = 'No maintenance recorded yet';
   static const String recordMaintenance = 'Record Maintenance';
@@ -1342,7 +1378,8 @@ abstract final class AppStrings {
   static const String maintenanceDate = 'Maintenance Date';
   static const String maintenanceType = 'Maintenance Type';
   static const String maintenanceDescription = 'Work Description';
-  static String get maintenanceCost => 'Maintenance Cost (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static String get maintenanceCost =>
+      'Maintenance Cost (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String performedBy = 'Performed By';
   static const String performedByName = 'Technician / Vendor Name';
   static const String downtimeHours = 'Downtime (hours)';
@@ -1354,8 +1391,7 @@ abstract final class AppStrings {
   static const String maintenanceDueSoon = 'due for maintenance soon';
   static const String maintenanceOverdueMessage =
       'Maintenance is overdue. Schedule service soon.';
-  static const String maintenanceDueSoonMessage =
-      'Maintenance is due soon.';
+  static const String maintenanceDueSoonMessage = 'Maintenance is due soon.';
   static const String maintenanceDueKpi = 'Maintenance Due';
   static const String totalMaintenanceCost = 'Total Maintenance Cost';
   static const String totalDowntimeHours = 'Total Downtime';

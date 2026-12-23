@@ -10,6 +10,8 @@ class EmployeeListState extends Equatable {
     this.searchQuery = '',
     this.filter = EmployeeListFilter.active,
     this.errorMessage,
+    this.snackbarMessage,
+    this.deletingEmployeeId,
   });
 
   final EmployeeListStatus status;
@@ -18,6 +20,8 @@ class EmployeeListState extends Equatable {
   final String searchQuery;
   final EmployeeListFilter filter;
   final String? errorMessage;
+  final String? snackbarMessage;
+  final String? deletingEmployeeId;
 
   int get activeCount =>
       employees.where((employee) => employee.isActive).length;
@@ -29,6 +33,10 @@ class EmployeeListState extends Equatable {
     String? searchQuery,
     EmployeeListFilter? filter,
     String? errorMessage,
+    String? snackbarMessage,
+    String? deletingEmployeeId,
+    bool clearSnackbar = false,
+    bool clearDeletingEmployeeId = false,
   }) {
     return EmployeeListState(
       status: status ?? this.status,
@@ -37,6 +45,11 @@ class EmployeeListState extends Equatable {
       searchQuery: searchQuery ?? this.searchQuery,
       filter: filter ?? this.filter,
       errorMessage: errorMessage,
+      snackbarMessage:
+          clearSnackbar ? null : (snackbarMessage ?? this.snackbarMessage),
+      deletingEmployeeId: clearDeletingEmployeeId
+          ? null
+          : (deletingEmployeeId ?? this.deletingEmployeeId),
     );
   }
 
@@ -48,5 +61,7 @@ class EmployeeListState extends Equatable {
         searchQuery,
         filter,
         errorMessage,
+        snackbarMessage,
+        deletingEmployeeId,
       ];
 }

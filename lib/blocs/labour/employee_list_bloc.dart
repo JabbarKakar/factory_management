@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../core/constants/app_strings.dart';
 import '../../data/repositories/employee_repository.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/enums/labour_enums.dart';
@@ -18,6 +19,8 @@ class EmployeeListBloc extends Bloc<EmployeeListEvent, EmployeeListState> {
     on<EmployeeListWatchStopped>(_onWatchStopped);
     on<EmployeeListSearchChanged>(_onSearchChanged);
     on<EmployeeListFilterChanged>(_onFilterChanged);
+    on<EmployeeListDeleteRequested>(_onDeleteRequested);
+    on<EmployeeListSnackbarCleared>(_onSnackbarCleared);
     on<_EmployeeListUpdated>(_onListUpdated);
     on<_EmployeeListStreamFailed>(_onStreamFailed);
   }
@@ -97,6 +100,38 @@ class EmployeeListBloc extends Bloc<EmployeeListEvent, EmployeeListState> {
         errorMessage: null,
       ),
     );
+  }
+
+  Future<void> _onDeleteRequested(
+    EmployeeListDeleteRequested event,
+    Emitter<EmployeeListState> emit,
+  ) async {
+    if (state.deletingEmployeeId != null) return;
+
+    emit(state.copyWith(deletingEmployeeId: event.employeeId));
+    try {
+      await _repository.deleteEmployee(event.employeeId);
+      emit(
+        state.copyWith(
+          snackbarMessage: AppStrings.employeeDeleted,
+          clearDeletingEmployeeId: true,
+        ),
+      );
+    } catch (_) {
+      emit(
+        state.copyWith(
+          snackbarMessage: 'Could not delete worker. Please try again.',
+          clearDeletingEmployeeId: true,
+        ),
+      );
+    }
+  }
+
+  void _onSnackbarCleared(
+    EmployeeListSnackbarCleared event,
+    Emitter<EmployeeListState> emit,
+  ) {
+    emit(state.copyWith(clearSnackbar: true));
   }
 
   void _onStreamFailed(
