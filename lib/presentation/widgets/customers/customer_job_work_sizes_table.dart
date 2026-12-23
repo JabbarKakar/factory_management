@@ -4,7 +4,7 @@ import '../../../core/constants/app_strings.dart';
 import '../../../data/services/customer_job_work_stock_summary.dart';
 import '../job_work/job_work_detail_section.dart';
 
-class CustomerJobWorkSizesTable extends StatelessWidget {
+class CustomerJobWorkSizesTable extends StatefulWidget {
   const CustomerJobWorkSizesTable({
     required this.title,
     required this.rows,
@@ -15,8 +15,16 @@ class CustomerJobWorkSizesTable extends StatelessWidget {
   final List<CustomerJobWorkSizeRow> rows;
 
   @override
+  State<CustomerJobWorkSizesTable> createState() =>
+      _CustomerJobWorkSizesTableState();
+}
+
+class _CustomerJobWorkSizesTableState extends State<CustomerJobWorkSizesTable> {
+  String? _selectedSize;
+
+  @override
   Widget build(BuildContext context) {
-    if (rows.isEmpty) return const SizedBox.shrink();
+    if (widget.rows.isEmpty) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
     final borderColor = theme.colorScheme.outline.withValues(alpha: 0.4);
@@ -29,10 +37,13 @@ class CustomerJobWorkSizesTable extends StatelessWidget {
       fontSize: 11,
       fontWeight: FontWeight.w600,
     );
-    final totals = _sum(rows);
+    final totals = _sum(widget.rows);
+    final selectedColor = theme.colorScheme.primary.withValues(
+      alpha: theme.brightness == Brightness.dark ? 0.28 : 0.14,
+    );
 
     return JobWorkDetailSection(
-      title: title,
+      title: widget.title,
       icon: Icons.grid_view_outlined,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -74,34 +85,57 @@ class CustomerJobWorkSizesTable extends StatelessWidget {
                         _cell(AppStrings.remainingSquareFeetShort, headerStyle),
                       ],
                     ),
-                    for (final row in rows)
+                    for (final row in widget.rows)
                       TableRow(
+                        decoration: BoxDecoration(
+                          color: _selectedSize == row.size
+                              ? selectedColor
+                              : null,
+                        ),
                         children: [
-                          _cell(row.size, cellStyle),
-                          _cell('${row.totalPieces}', cellStyle),
-                          _cell('${row.collectedPieces}', cellStyle),
-                          _cell(
+                          _tappableCell(row.size, row.size, cellStyle),
+                          _tappableCell(
+                            row.size,
+                            '${row.totalPieces}',
+                            cellStyle,
+                          ),
+                          _tappableCell(
+                            row.size,
+                            '${row.collectedPieces}',
+                            cellStyle,
+                          ),
+                          _tappableCell(
+                            row.size,
                             '${row.remainingPieces}',
                             cellStyle?.copyWith(
                               color: row.remainingPieces > 0
                                   ? theme.colorScheme.primary
                                   : null,
+                              fontWeight: _selectedSize == row.size
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
                             ),
                           ),
-                          _cell(
+                          _tappableCell(
+                            row.size,
                             row.totalSquareFeet.toStringAsFixed(2),
                             cellStyle,
                           ),
-                          _cell(
+                          _tappableCell(
+                            row.size,
                             row.collectedSquareFeet.toStringAsFixed(2),
                             cellStyle,
                           ),
-                          _cell(
+                          _tappableCell(
+                            row.size,
                             row.remainingSquareFeet.toStringAsFixed(2),
                             cellStyle?.copyWith(
                               color: row.remainingSquareFeet > 0.001
                                   ? theme.colorScheme.primary
                                   : null,
+                              fontWeight: _selectedSize == row.size
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
                             ),
                           ),
                         ],
@@ -135,6 +169,25 @@ class CustomerJobWorkSizesTable extends StatelessWidget {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+
+  Widget _tappableCell(String size, String text, TextStyle? style) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        setState(() {
+          _selectedSize = _selectedSize == size ? null : size;
+        });
+      },
+      child: _cell(
+        text,
+        style?.copyWith(
+          fontWeight: _selectedSize == size
+              ? FontWeight.w800
+              : style.fontWeight,
         ),
       ),
     );
