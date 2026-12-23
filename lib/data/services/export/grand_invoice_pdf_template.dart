@@ -104,8 +104,6 @@ abstract final class GrandInvoicePdfTemplate {
     );
 
     // Financial calculations
-    final isSingleLoad =
-        invoice.loadId != null && invoice.loadId!.trim().isNotEmpty;
     final billable = JobWorkContainerSyncHelper.billableLoadsForGrandInvoice(
       loads,
     );
@@ -694,7 +692,6 @@ abstract final class GrandInvoicePdfTemplate {
                   ),
               fonts: fonts,
               dateFormat: dateFormat,
-              isSingleLoad: isSingleLoad,
               currencySymbol: currencySymbol,
             ),
             if (i < displayLoads.length - 1) pw.SizedBox(height: 14),
@@ -978,7 +975,6 @@ abstract final class GrandInvoicePdfTemplate {
     required ({double charges, double paid, double due, double credit}) fin,
     required PdfFonts fonts,
     required DateFormat dateFormat,
-    required bool isSingleLoad,
     required String currencySymbol,
   }) {
     // Collect sizes produced and partition them
@@ -1297,96 +1293,56 @@ abstract final class GrandInvoicePdfTemplate {
             },
             children: [
               columnHeaderRow(
-                isSingleLoad
-                    ? (smallStocks.isNotEmpty
-                          ? 'Small Sizes (Status)'
-                          : (largeStocks.isNotEmpty
-                                ? 'Large Sizes (Status)'
-                                : 'SIZE / DIMENSION (STATUS)'))
-                    : 'SIZE CATEGORY',
+                smallStocks.isNotEmpty
+                    ? 'Small Sizes (Status)'
+                    : (largeStocks.isNotEmpty
+                          ? 'Large Sizes (Status)'
+                          : 'SIZE / DIMENSION (STATUS)'),
               ),
-              if (isSingleLoad) ...[
-                if (smallStocks.isNotEmpty) ...[
-                  ...sizeRows(smallStocks),
-                  _categorySubtotalRow(
-                    fonts: fonts,
-                    label: 'Subtotal Small:',
-                    totalPieces: smallTotalPieces,
-                    collectedPieces: smallCollectedPieces,
-                    remainingPieces: smallRemainingPieces,
-                    totalSqFt: smallTotalSqFt,
-                    collectedSqFt: smallCollectedSqFt,
-                    remainingSqFt: smallRemainingSqFt,
-                    rateStr: smallRateStr,
-                    charges: smallTotalAmount,
-                  ),
-                ],
-                if (largeStocks.isNotEmpty) ...[
-                  if (smallStocks.isNotEmpty)
-                    columnHeaderRow('Large Sizes (Status)'),
-                  ...sizeRows(largeStocks),
-                  if (largeDeductionSqFt > 0)
-                    stockDataRow(
-                      index: largeStocks.length,
-                      label: 'Waste + Yield deduction',
-                      pieces: 0,
-                      colPieces: 0,
-                      remPieces: 0,
-                      squareFeet: -largeDeductionSqFt,
-                      colSqFt: 0,
-                      remSqFt: 0,
-                      rate: '—',
-                      amount: -(largeGrossAmount - largeTotalAmount),
-                    ),
-                  _categorySubtotalRow(
-                    fonts: fonts,
-                    label: 'Subtotal Large (Net):',
-                    totalPieces: largeTotalPieces,
-                    collectedPieces: largeCollectedPieces,
-                    remainingPieces: largeRemainingPieces,
-                    totalSqFt: largeTotalSqFt,
-                    collectedSqFt: largeCollectedSqFt,
-                    remainingSqFt: largeRemainingSqFt,
-                    rateStr: largeRateStr,
-                    charges: largeTotalAmount,
-                  ),
-                ],
-              ] else ...[
-                if (smallTotalPieces > 0 ||
-                    smallTotalSqFt > 0 ||
-                    smallTotalAmount > 0)
+              if (smallStocks.isNotEmpty) ...[
+                ...sizeRows(smallStocks),
+                _categorySubtotalRow(
+                  fonts: fonts,
+                  label: 'Subtotal Small:',
+                  totalPieces: smallTotalPieces,
+                  collectedPieces: smallCollectedPieces,
+                  remainingPieces: smallRemainingPieces,
+                  totalSqFt: smallTotalSqFt,
+                  collectedSqFt: smallCollectedSqFt,
+                  remainingSqFt: smallRemainingSqFt,
+                  rateStr: smallRateStr,
+                  charges: smallTotalAmount,
+                ),
+              ],
+              if (largeStocks.isNotEmpty) ...[
+                if (smallStocks.isNotEmpty)
+                  columnHeaderRow('Large Sizes (Status)'),
+                ...sizeRows(largeStocks),
+                if (largeDeductionSqFt > 0)
                   stockDataRow(
-                    index: 0,
-                    label: 'Small Sizes',
-                    pieces: smallTotalPieces,
-                    colPieces: smallCollectedPieces,
-                    remPieces: smallRemainingPieces,
-                    squareFeet: smallTotalSqFt,
-                    colSqFt: smallCollectedSqFt,
-                    remSqFt: smallRemainingSqFt,
-                    rate: smallRateStr,
-                    amount: smallTotalAmount,
+                    index: largeStocks.length,
+                    label: 'Waste + Yield deduction',
+                    pieces: 0,
+                    colPieces: 0,
+                    remPieces: 0,
+                    squareFeet: -largeDeductionSqFt,
+                    colSqFt: 0,
+                    remSqFt: 0,
+                    rate: '—',
+                    amount: -(largeGrossAmount - largeTotalAmount),
                   ),
-                if (largeTotalPieces > 0 ||
-                    largeTotalSqFt > 0 ||
-                    largeTotalAmount > 0)
-                  stockDataRow(
-                    index:
-                        smallTotalPieces > 0 ||
-                            smallTotalSqFt > 0 ||
-                            smallTotalAmount > 0
-                        ? 1
-                        : 0,
-                    label: 'Large Sizes',
-                    pieces: largeTotalPieces,
-                    colPieces: largeCollectedPieces,
-                    remPieces: largeRemainingPieces,
-                    squareFeet: largeTotalSqFt,
-                    colSqFt: largeCollectedSqFt,
-                    remSqFt: largeRemainingSqFt,
-                    rate: largeRateStr,
-                    amount: largeTotalAmount,
-                  ),
+                _categorySubtotalRow(
+                  fonts: fonts,
+                  label: 'Subtotal Large (Net):',
+                  totalPieces: largeTotalPieces,
+                  collectedPieces: largeCollectedPieces,
+                  remainingPieces: largeRemainingPieces,
+                  totalSqFt: largeTotalSqFt,
+                  collectedSqFt: largeCollectedSqFt,
+                  remainingSqFt: largeRemainingSqFt,
+                  rateStr: largeRateStr,
+                  charges: largeTotalAmount,
+                ),
               ],
             ],
           );
