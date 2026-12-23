@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../blocs/customer/customer_form_bloc.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../domain/entities/customer.dart';
 import '../../../domain/enums/customer_enums.dart';
@@ -44,8 +45,12 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
   final _shippingProvinceController = TextEditingController();
   final _cnicNtnController = TextEditingController();
   final _otherServiceController = TextEditingController();
-  final _creditLimitController = TextEditingController(text: '0');
-  final _openingBalanceController = TextEditingController(text: '0');
+  final _creditLimitController = TextEditingController(
+    text: ThousandsTextInputFormatter.format(0),
+  );
+  final _openingBalanceController = TextEditingController(
+    text: ThousandsTextInputFormatter.format(0),
+  );
   final _referredByController = TextEditingController();
   final _notesController = TextEditingController();
 
@@ -98,14 +103,18 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
     _shippingProvinceController.text = customer.shippingProvince ?? '';
     _cnicNtnController.text = customer.cnicNtn ?? '';
     _otherServiceController.text = customer.otherServiceDescription ?? '';
-    _creditLimitController.text = customer.creditLimit.toStringAsFixed(0);
-    _openingBalanceController.text = customer.openingBalance.toStringAsFixed(0);
+    _creditLimitController.text = ThousandsTextInputFormatter.format(
+      customer.creditLimit,
+    );
+    _openingBalanceController.text = ThousandsTextInputFormatter.format(
+      customer.openingBalance,
+    );
     _referredByController.text = customer.referredBy ?? '';
     _notesController.text = customer.notes ?? '';
   }
 
   double _parseAmount(String value) {
-    return double.tryParse(value.trim()) ?? 0;
+    return ThousandsTextInputFormatter.tryParseDouble(value) ?? 0;
   }
 
   String _subtitle(Customer? customer) {
@@ -148,18 +157,18 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
       shippingStreet: _useSameShippingAddress
           ? null
           : (_shippingStreetController.text.trim().isEmpty
-              ? null
-              : _shippingStreetController.text.trim()),
+                ? null
+                : _shippingStreetController.text.trim()),
       shippingCity: _useSameShippingAddress
           ? null
           : (_shippingCityController.text.trim().isEmpty
-              ? null
-              : _shippingCityController.text.trim()),
+                ? null
+                : _shippingCityController.text.trim()),
       shippingProvince: _useSameShippingAddress
           ? null
           : (_shippingProvinceController.text.trim().isEmpty
-              ? null
-              : _shippingProvinceController.text.trim()),
+                ? null
+                : _shippingProvinceController.text.trim()),
       useSameShippingAddress: _useSameShippingAddress,
       cnicNtn: _cnicNtnController.text.trim().isEmpty
           ? null
@@ -217,7 +226,8 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
 
     return BlocConsumer<CustomerFormBloc, CustomerFormState>(
       listener: (context, state) {
-        if (state.status == CustomerFormStatus.ready && state.customer != null) {
+        if (state.status == CustomerFormStatus.ready &&
+            state.customer != null) {
           _populateForm(state.customer!);
         }
 
@@ -477,7 +487,8 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         title: Text(
                           AppStrings.sameShippingAddress,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -486,8 +497,8 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
                         onChanged: isSaving
                             ? null
                             : (value) => setState(
-                                  () => _useSameShippingAddress = value,
-                                ),
+                                () => _useSameShippingAddress = value,
+                              ),
                       ),
                       if (!_useSameShippingAddress) ...[
                         AppFormFields.gap,
@@ -595,7 +606,15 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
                       AppFormFields.gap,
                       TextFormField(
                         controller: _creditLimitController,
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          ThousandsTextInputFormatter(
+                            allowDecimal: true,
+                            decimalDigits: 2,
+                          ),
+                        ],
                         style: AppFormFields.valueStyle(context),
                         decoration: AppFormFields.decoration(
                           context,
@@ -607,7 +626,15 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
                         AppFormFields.gap,
                         TextFormField(
                           controller: _openingBalanceController,
-                          keyboardType: TextInputType.number,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            ThousandsTextInputFormatter(
+                              allowDecimal: true,
+                              decimalDigits: 2,
+                            ),
+                          ],
                           style: AppFormFields.valueStyle(context),
                           decoration: AppFormFields.decoration(
                             context,
