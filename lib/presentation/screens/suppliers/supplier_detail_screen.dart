@@ -4,12 +4,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../../blocs/supplier/supplier_form_bloc.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/di/injection.dart';
+import '../../../data/repositories/supplier_repository.dart';
 import '../../../domain/entities/supplier.dart';
 import '../../../domain/enums/app_module_enums.dart';
 import '../../../domain/enums/raw_material_enums.dart';
 import '../../routes/route_paths.dart';
 import '../../utils/user_permissions_context.dart';
 import '../../widgets/dialogs/app_bottom_sheet.dart';
+import '../../widgets/dialogs/app_confirm_dialog.dart';
 import '../../widgets/job_work/job_work_detail_row.dart';
 import '../../widgets/job_work/job_work_detail_section.dart';
 import '../../widgets/suppliers/supplier_actions_bar.dart';
@@ -20,6 +23,36 @@ class SupplierDetailScreen extends StatelessWidget {
   const SupplierDetailScreen({required this.supplierId, super.key});
 
   final String supplierId;
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await AppConfirmDialog.show(
+      context,
+      title: AppStrings.deleteSupplierTitle,
+      message: AppStrings.deleteSupplierMessage,
+      confirmLabel: AppStrings.delete,
+      destructive: true,
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await getIt<SupplierRepository>().deleteSupplier(supplierId);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(AppStrings.supplierDeleted)));
+      if (context.canPop()) {
+        context.pop();
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Could not delete supplier. Please try again.'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +76,7 @@ class SupplierDetailScreen extends StatelessWidget {
         }
 
         final supplier = state.supplier!;
-        final canRecordPurchase =
-            context.userCanCreate(AppModule.expenses);
+        final canRecordPurchase = context.userCanCreate(AppModule.expenses);
         final canStockIn = context.userCanCreate(AppModule.rawMaterials);
 
         return Scaffold(
@@ -56,30 +88,35 @@ class SupplierDetailScreen extends StatelessWidget {
                 Text(
                   supplier.name,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: (Theme.of(context).appBarTheme.foregroundColor ??
+                    color:
+                        (Theme.of(context).appBarTheme.foregroundColor ??
                                 Theme.of(context).colorScheme.onSurface)
                             .withValues(alpha: 0.78),
-                        fontWeight: FontWeight.w500,
-                        fontSize: 11,
-                      ),
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
             actions: [
               IconButton(
-                onPressed: () => context.push(
-                  RoutePaths.supplierStatement(supplier.id),
-                ),
+                onPressed: () =>
+                    context.push(RoutePaths.supplierStatement(supplier.id)),
                 icon: const Icon(Icons.receipt_long_outlined),
                 tooltip: AppStrings.supplierStatement,
               ),
               if (context.userCanEdit(AppModule.suppliers))
                 IconButton(
-                  onPressed: () => context.push(
-                    RoutePaths.supplierEdit(supplier.id),
-                  ),
+                  onPressed: () =>
+                      context.push(RoutePaths.supplierEdit(supplier.id)),
                   icon: const Icon(Icons.edit_outlined),
                   tooltip: AppStrings.editSupplier,
+                ),
+              if (context.userCanDelete(AppModule.suppliers))
+                IconButton(
+                  onPressed: () => _confirmDelete(context),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  tooltip: AppStrings.delete,
                 ),
             ],
           ),
@@ -97,9 +134,8 @@ class SupplierDetailScreen extends StatelessWidget {
                   ),
                 ),
                 onStockIn: () => _showMaterialPicker(context, supplier),
-                onViewStatement: () => context.push(
-                  RoutePaths.supplierStatement(supplier.id),
-                ),
+                onViewStatement: () =>
+                    context.push(RoutePaths.supplierStatement(supplier.id)),
               ),
               SupplierPurchasesSection(supplierId: supplier.id),
               JobWorkDetailSection(

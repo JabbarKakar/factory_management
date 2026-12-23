@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../core/constants/app_strings.dart';
 import '../../data/repositories/supplier_repository.dart';
 import '../../domain/entities/supplier.dart';
 import '../../domain/enums/supplier_enums.dart';
@@ -12,12 +13,14 @@ part 'supplier_list_state.dart';
 
 class SupplierListBloc extends Bloc<SupplierListEvent, SupplierListState> {
   SupplierListBloc({required SupplierRepository repository})
-      : _repository = repository,
-        super(const SupplierListState()) {
+    : _repository = repository,
+      super(const SupplierListState()) {
     on<SupplierListWatchStarted>(_onWatchStarted);
     on<SupplierListWatchStopped>(_onWatchStopped);
     on<SupplierListSearchChanged>(_onSearchChanged);
     on<SupplierListFilterChanged>(_onFilterChanged);
+    on<SupplierListDeleteRequested>(_onDeleteRequested);
+    on<SupplierListSnackbarCleared>(_onSnackbarCleared);
     on<_SupplierListUpdated>(_onListUpdated);
     on<_SupplierListStreamFailed>(_onStreamFailed);
   }
@@ -31,7 +34,9 @@ class SupplierListBloc extends Bloc<SupplierListEvent, SupplierListState> {
   ) async {
     emit(state.copyWith(status: SupplierListStatus.loading));
     await _subscription?.cancel();
-    _subscription = _repository.watchSuppliers(event.factoryId).listen(
+    _subscription = _repository
+        .watchSuppliers(event.factoryId)
+        .listen(
           (suppliers) => add(_SupplierListUpdated(suppliers)),
           onError: (_) => add(
             const _SupplierListStreamFailed(
@@ -58,12 +63,7 @@ class SupplierListBloc extends Bloc<SupplierListEvent, SupplierListState> {
       query: event.query,
       supplierType: state.supplierTypeFilter,
     );
-    emit(
-      state.copyWith(
-        searchQuery: event.query,
-        visibleSuppliers: visible,
-      ),
-    );
+    emit(state.copyWith(searchQuery: event.query, visibleSuppliers: visible));
   }
 
   void _onFilterChanged(
@@ -101,6 +101,38 @@ class SupplierListBloc extends Bloc<SupplierListEvent, SupplierListState> {
         errorMessage: null,
       ),
     );
+  }
+
+  Future<void> _onDeleteRequested(
+    SupplierListDeleteRequested event,
+    Emitter<SupplierListState> emit,
+  ) async {
+    if (state.deletingSupplierId != null) return;
+
+    emit(state.copyWith(deletingSupplierId: event.supplierId));
+    try {
+      await _repository.deleteSupplier(event.supplierId);
+      emit(
+        state.copyWith(
+          snackbarMessage: AppStrings.supplierDeleted,
+          clearDeletingSupplierId: true,
+        ),
+      );
+    } catch (_) {
+      emit(
+        state.copyWith(
+          snackbarMessage: 'Could not delete supplier. Please try again.',
+          clearDeletingSupplierId: true,
+        ),
+      );
+    }
+  }
+
+  void _onSnackbarCleared(
+    SupplierListSnackbarCleared event,
+    Emitter<SupplierListState> emit,
+  ) {
+    emit(state.copyWith(clearSnackbar: true));
   }
 
   void _onStreamFailed(

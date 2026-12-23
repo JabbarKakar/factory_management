@@ -37,3 +37,16 @@ final class SupplierListFilterChanged extends SupplierListEvent {
   @override
   List<Object?> get props => [supplierType];
 }
+
+final class SupplierListDeleteRequested extends SupplierListEvent {
+  const SupplierListDeleteRequested(this.supplierId);
+
+  final String supplierId;
+
+  @override
+  List<Object?> get props => [supplierId];
+}
+
+final class SupplierListSnackbarCleared extends SupplierListEvent {
+  const SupplierListSnackbarCleared();
+}

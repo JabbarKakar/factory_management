@@ -1,25 +1,31 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/entities/supplier.dart';
+import '../tile_options_menu.dart';
 import 'supplier_type_chip.dart';
 
 class SupplierListTile extends StatelessWidget {
   const SupplierListTile({
     required this.supplier,
     required this.onTap,
+    this.menuActions = const [],
+    this.isBusy = false,
     super.key,
   });
 
   final Supplier supplier;
   final VoidCallback onTap;
+  final List<TileMenuAction> menuActions;
+  final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final isDark = theme.brightness == Brightness.dark;
-    final outline =
-        theme.colorScheme.outline.withValues(alpha: isDark ? 0.35 : 0.45);
+    final outline = theme.colorScheme.outline.withValues(
+      alpha: isDark ? 0.35 : 0.45,
+    );
     final accent = supplierTypeAccent(supplier.supplierType);
     const cardShape = BorderRadius.only(
       topRight: Radius.circular(14),
@@ -31,7 +37,7 @@ class SupplierListTile extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: isBusy ? null : onTap,
           borderRadius: cardShape,
           child: Ink(
             decoration: BoxDecoration(
@@ -46,11 +52,17 @@ class SupplierListTile extends StatelessWidget {
                   Container(width: 3, color: accent),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        11,
+                        menuActions.isNotEmpty ? 4 : 10,
+                        11,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
                                 child: Text(
@@ -72,6 +84,11 @@ class SupplierListTile extends StatelessWidget {
                                   fontSize: 10,
                                 ),
                               ),
+                              if (menuActions.isNotEmpty)
+                                TileOptionsButton(
+                                  isBusy: isBusy,
+                                  actions: menuActions,
+                                ),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -109,14 +126,6 @@ class SupplierListTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: muted.withValues(alpha: 0.7),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -128,10 +137,7 @@ class SupplierListTile extends StatelessWidget {
 }
 
 class _MetaChip extends StatelessWidget {
-  const _MetaChip({
-    required this.icon,
-    required this.label,
-  });
+  const _MetaChip({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
@@ -143,8 +149,9 @@ class _MetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest
-            .withValues(alpha: 0.55),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(
+          alpha: 0.55,
+        ),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(

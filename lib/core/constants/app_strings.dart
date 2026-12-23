@@ -958,6 +958,8 @@ abstract final class AppStrings {
   static const String editSupplier = 'Edit Supplier';
   static const String saveSupplier = 'Save Supplier';
   static const String supplierDetails = 'Supplier Details';
+  static const String viewSupplier = 'View Supplier';
+  static const String viewSupplierStatement = 'View Statement';
   static const String supplierCreated = 'Supplier added';
   static const String supplierUpdated = 'Supplier updated';
   static const String supplierDeleted = 'Supplier deleted';

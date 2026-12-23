@@ -10,6 +10,8 @@ class SupplierListState extends Equatable {
     this.searchQuery = '',
     this.supplierTypeFilter,
     this.errorMessage,
+    this.snackbarMessage,
+    this.deletingSupplierId,
   });
 
   final SupplierListStatus status;
@@ -18,6 +20,8 @@ class SupplierListState extends Equatable {
   final String searchQuery;
   final SupplierType? supplierTypeFilter;
   final String? errorMessage;
+  final String? snackbarMessage;
+  final String? deletingSupplierId;
 
   SupplierListState copyWith({
     SupplierListStatus? status,
@@ -27,6 +31,10 @@ class SupplierListState extends Equatable {
     SupplierType? supplierTypeFilter,
     bool clearSupplierTypeFilter = false,
     String? errorMessage,
+    String? snackbarMessage,
+    String? deletingSupplierId,
+    bool clearSnackbar = false,
+    bool clearDeletingSupplierId = false,
   }) {
     return SupplierListState(
       status: status ?? this.status,
@@ -37,16 +45,24 @@ class SupplierListState extends Equatable {
           ? null
           : (supplierTypeFilter ?? this.supplierTypeFilter),
       errorMessage: errorMessage,
+      snackbarMessage: clearSnackbar
+          ? null
+          : (snackbarMessage ?? this.snackbarMessage),
+      deletingSupplierId: clearDeletingSupplierId
+          ? null
+          : (deletingSupplierId ?? this.deletingSupplierId),
     );
   }
 
   @override
   List<Object?> get props => [
-        status,
-        suppliers,
-        visibleSuppliers,
-        searchQuery,
-        supplierTypeFilter,
-        errorMessage,
-      ];
+    status,
+    suppliers,
+    visibleSuppliers,
+    searchQuery,
+    supplierTypeFilter,
+    errorMessage,
+    snackbarMessage,
+    deletingSupplierId,
+  ];
 }
