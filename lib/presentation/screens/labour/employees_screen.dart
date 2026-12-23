@@ -32,11 +32,13 @@ class EmployeesScreen extends StatefulWidget {
 
 class _EmployeesScreenState extends State<EmployeesScreen> {
   final _searchController = TextEditingController();
-  String? _busyEmployeeId;
+  EmployeeSalaryBloc? _paymentBloc;
+  EmployeeSalaryState? _paymentState;
 
   @override
   void dispose() {
     _searchController.dispose();
+    _paymentBloc?.close();
     super.dispose();
   }
 
@@ -57,21 +59,30 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     _showSnack(AppStrings.phoneNumberCopied);
   }
 
-  Future<void> _recordPayment(Employee employee) async {
-    setState(() => _busyEmployeeId = employee.id);
-    EmployeeSalaryBloc? bloc;
+  Future<void> _closePaymentBloc() async {
+    final bloc = _paymentBloc;
+    _paymentBloc = null;
+    _paymentState = null;
+    await bloc?.close();
+  }
+
+  Future<bool> _prepareRecordPayment(Employee employee) async {
+    final factoryId = readFactoryId(context);
+    await _closePaymentBloc();
+
+    if (!mounted) return false;
+    if (factoryId == null) {
+      _showSnack(AppStrings.wagePaymentLoadError, isError: true);
+      return false;
+    }
+
+    final bloc = getIt<EmployeeSalaryBloc>();
+    _paymentBloc = bloc;
+    bloc.add(
+      EmployeeSalaryWatchStarted(factoryId: factoryId, employeeId: employee.id),
+    );
+
     try {
-      final factoryId = readFactoryId(context);
-      if (factoryId == null) return;
-
-      bloc = getIt<EmployeeSalaryBloc>();
-      bloc.add(
-        EmployeeSalaryWatchStarted(
-          factoryId: factoryId,
-          employeeId: employee.id,
-        ),
-      );
-
       var salaryState = bloc.state;
       if (salaryState.status != EmployeeSalaryStatus.loaded &&
           salaryState.status != EmployeeSalaryStatus.failure) {
@@ -84,19 +95,44 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             .timeout(const Duration(seconds: 15));
       }
 
-      if (!mounted) return;
+      if (!mounted) {
+        await _closePaymentBloc();
+        return false;
+      }
       if (salaryState.status == EmployeeSalaryStatus.failure) {
         _showSnack(
           salaryState.errorMessage ?? AppStrings.wagePaymentLoadError,
           isError: true,
         );
-        return;
+        await _closePaymentBloc();
+        return false;
       }
       if (!salaryState.canRecordPayment) {
         _showSnack(AppStrings.wageCycleClosedForPayment, isError: true);
-        return;
+        await _closePaymentBloc();
+        return false;
       }
 
+      _paymentState = salaryState;
+      return true;
+    } catch (_) {
+      if (mounted) {
+        _showSnack(AppStrings.wagePaymentLoadError, isError: true);
+      }
+      await _closePaymentBloc();
+      return false;
+    }
+  }
+
+  Future<void> _recordPayment(Employee employee) async {
+    final bloc = _paymentBloc;
+    final salaryState = _paymentState;
+    if (bloc == null || salaryState == null) {
+      _showSnack(AppStrings.wagePaymentLoadError, isError: true);
+      return;
+    }
+
+    try {
       await RecordWagePaymentSheet.show(
         context,
         employee: salaryState.employee ?? employee,
@@ -105,24 +141,23 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       );
 
       if (!mounted) return;
-      if (bloc.state.actionStatus == EmployeeSalaryActionStatus.saving) {
-        salaryState = await bloc.stream
+      var resultState = bloc.state;
+      if (resultState.actionStatus == EmployeeSalaryActionStatus.saving) {
+        resultState = await bloc.stream
             .firstWhere(
               (next) =>
                   next.actionStatus == EmployeeSalaryActionStatus.success ||
                   next.actionStatus == EmployeeSalaryActionStatus.failure,
             )
             .timeout(const Duration(seconds: 20));
-      } else {
-        salaryState = bloc.state;
       }
 
-      final message = salaryState.snackbarMessage;
+      final message = resultState.snackbarMessage;
       if (message != null && mounted) {
         _showSnack(
           message,
           isError:
-              salaryState.actionStatus == EmployeeSalaryActionStatus.failure,
+              resultState.actionStatus == EmployeeSalaryActionStatus.failure,
         );
       }
     } catch (_) {
@@ -130,10 +165,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         _showSnack(AppStrings.wagePaymentLoadError, isError: true);
       }
     } finally {
-      await bloc?.close();
-      if (mounted) {
-        setState(() => _busyEmployeeId = null);
-      }
+      await _closePaymentBloc();
     }
   }
 
@@ -164,6 +196,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         TileMenuAction(
           label: AppStrings.recordWagePayment,
           icon: Icons.payments_outlined,
+          prepare: () => _prepareRecordPayment(employee),
           onSelected: () => _recordPayment(employee),
         ),
       );
@@ -408,9 +441,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                         final employee = state.visibleEmployees[index];
                         return EmployeeListTile(
                           employee: employee,
-                          isBusy:
-                              state.deletingEmployeeId == employee.id ||
-                              _busyEmployeeId == employee.id,
+                          isBusy: state.deletingEmployeeId == employee.id,
                           menuActions: _menuActionsFor(employee),
                           onTap: () => context.push(
                             RoutePaths.employeeDetail(employee.id),
