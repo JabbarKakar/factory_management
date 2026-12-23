@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/utils/formatters.dart';
@@ -11,8 +12,8 @@ import '../../../domain/enums/app_module_enums.dart';
 import '../../../domain/enums/invoice_enums.dart';
 import '../../utils/user_permissions_context.dart';
 import '../dialogs/app_confirm_dialog.dart';
-import '../job_work/job_work_detail_row.dart';
 import '../job_work/job_work_detail_section.dart';
+import '../tile_options_menu.dart';
 import 'record_opening_balance_payment_dialog.dart';
 
 class CustomerOpeningBalanceSection extends StatelessWidget {
@@ -41,9 +42,12 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
             context.userCanCreate(AppModule.jobWork));
     final canDelete = context.userCanDelete(AppModule.customers);
     final isCompact = MediaQuery.sizeOf(context).width < 600;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final borderColor = theme.colorScheme.outline.withValues(alpha: 0.4);
 
     return JobWorkDetailSection(
-      title: AppStrings.openingBalance,
+      title: AppStrings.openingBalanceTitle,
       icon: Icons.account_balance_wallet_outlined,
       action: canPay
           ? FilledButton(
@@ -80,37 +84,63 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
             )
           : null,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            JobWorkDetailRows(
-              rows: [
-                JobWorkDetailRow(
-                  label: AppStrings.openingBalance,
-                  value: Formatters.currencyPkr(customer.openingBalance),
+            Table(
+              border: TableBorder.all(color: borderColor, width: 1),
+              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              columnWidths: const {
+                0: FlexColumnWidth(1),
+                1: FlexColumnWidth(1),
+                2: FlexColumnWidth(1),
+              },
+              children: [
+                TableRow(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.55,
+                    ),
+                  ),
+                  children: [
+                    _TableCell(text: AppStrings.due, header: true),
+                    _TableCell(text: AppStrings.paid, header: true),
+                    _TableCell(text: AppStrings.remaining, header: true),
+                  ],
                 ),
-                JobWorkDetailRow(
-                  label: AppStrings.openingBalancePaid,
-                  value: Formatters.currencyPkr(paid),
-                ),
-                JobWorkDetailRow(
-                  label: AppStrings.openingBalanceRemaining,
-                  value: Formatters.currencyPkr(remaining),
-                  bold: true,
-                  highlight: remaining > 0.005,
+                TableRow(
+                  children: [
+                    _TableCell(
+                      text: Formatters.currency(
+                        customer.openingBalance,
+                        showSymbol: false,
+                      ),
+                    ),
+                    _TableCell(
+                      text: Formatters.currency(paid, showSymbol: false),
+                      color: AppColors.success,
+                    ),
+                    _TableCell(
+                      text: Formatters.currency(remaining, showSymbol: false),
+                      emphasize: remaining > 0.005,
+                      color: remaining > 0.005
+                          ? theme.colorScheme.primary
+                          : muted,
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Text(
-              AppStrings.openingBalancePaymentHistory,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              AppStrings.paymentHistory,
+              style: theme.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             StreamBuilder<List<Payment>>(
               stream: getIt<PaymentRepository>().watchPaymentsForCustomer(
                 factoryId: customer.factoryId,
@@ -128,19 +158,54 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
                 if (payments.isEmpty) {
                   return Text(
                     AppStrings.noOpeningBalancePayments,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    style: theme.textTheme.bodySmall?.copyWith(
                       fontSize: 11,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: muted,
                     ),
                   );
                 }
 
-                return Column(
+                return Table(
+                  border: TableBorder.all(color: borderColor, width: 1),
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                  columnWidths: {
+                    0: const FlexColumnWidth(1.2),
+                    1: const FlexColumnWidth(1),
+                    2: const FlexColumnWidth(1.1),
+                    if (canDelete) 3: const FixedColumnWidth(36),
+                  },
                   children: [
+                    TableRow(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.55),
+                      ),
+                      children: [
+                        _TableCell(text: AppStrings.date, header: true),
+                        _TableCell(text: AppStrings.method, header: true),
+                        _TableCell(text: AppStrings.paid, header: true),
+                        if (canDelete) const _TableCell(text: '', header: true),
+                      ],
+                    ),
                     for (final payment in payments)
-                      _OpeningBalancePaymentRow(
-                        payment: payment,
-                        canDelete: canDelete,
+                      TableRow(
+                        children: [
+                          _TableCell(
+                            text: DateFormat(
+                              isCompact ? 'd MMM' : 'd MMM yyyy',
+                            ).format(payment.paymentDate),
+                          ),
+                          _TableCell(text: payment.method.label),
+                          _TableCell(
+                            text: Formatters.currency(
+                              payment.amount,
+                              showSymbol: false,
+                            ),
+                            color: AppColors.success,
+                          ),
+                          if (canDelete)
+                            _DeletePaymentCell(payment: payment),
+                        ],
                       ),
                   ],
                 );
@@ -153,14 +218,50 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
   }
 }
 
-class _OpeningBalancePaymentRow extends StatelessWidget {
-  const _OpeningBalancePaymentRow({
-    required this.payment,
-    required this.canDelete,
+class _TableCell extends StatelessWidget {
+  const _TableCell({
+    required this.text,
+    this.header = false,
+    this.emphasize = false,
+    this.color,
   });
 
+  final String text;
+  final bool header;
+  final bool emphasize;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: header ? 10.5 : 11,
+              fontWeight: header || emphasize ? FontWeight.w800 : FontWeight.w600,
+              color: header ? muted : color,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DeletePaymentCell extends StatelessWidget {
+  const _DeletePaymentCell({required this.payment});
+
   final Payment payment;
-  final bool canDelete;
 
   Future<void> _delete(BuildContext context) async {
     final confirmed = await AppConfirmDialog.show(
@@ -191,38 +292,15 @@ class _OpeningBalancePaymentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  Formatters.currencyPkr(payment.amount),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-                Text(
-                  '${payment.method.label} · ${DateFormat.yMMMd().format(payment.paymentDate)}',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: muted, fontSize: 11),
-                ),
-              ],
-            ),
+    return Center(
+      child: TileOptionsButton(
+        actions: [
+          TileMenuAction(
+            label: AppStrings.deletePayment,
+            icon: Icons.delete_outline_rounded,
+            destructive: true,
+            onSelected: () => _delete(context),
           ),
-          if (canDelete)
-            IconButton(
-              onPressed: () => _delete(context),
-              icon: const Icon(Icons.delete_outline, size: 18),
-              tooltip: AppStrings.deletePayment,
-              visualDensity: VisualDensity.compact,
-            ),
         ],
       ),
     );

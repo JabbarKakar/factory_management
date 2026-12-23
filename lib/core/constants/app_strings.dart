@@ -158,6 +158,7 @@ abstract final class AppStrings {
   static const String paymentTerms = 'Payment Terms';
   static String get creditLimit =>
       'Credit Limit (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
+  static const String openingBalanceTitle = 'Opening Balance';
   static String get openingBalance =>
       'Opening Balance (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String referredBy = 'Referred By';
@@ -565,6 +566,7 @@ abstract final class AppStrings {
   static String get paymentAmount =>
       'Payment Amount (${CurrencyFormatter.getSymbol(Formatters.activeCurrency, asciiSafe: true)})';
   static const String paymentMethod = 'Payment Method';
+  static const String method = 'Method';
   static const String paymentDate = 'Payment Date';
   static const String paymentReference = 'Reference / Cheque #';
   static const String paymentNotes = 'Payment Notes';
