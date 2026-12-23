@@ -179,6 +179,8 @@ class CustomerFormBloc extends Bloc<CustomerFormEvent, CustomerFormState> {
 
     final computedCustomer = _currentCustomer!.copyWith(
       balance: summary.totalDue,
+      totalAmountPaid: summary.totalPaid,
+      totalBalanceDue: summary.totalDue,
       nextDueDate: summary.nextDueDate,
     );
 
