@@ -72,6 +72,7 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/sign_up_screen.dart';
 import '../screens/auth/accept_invite_screen.dart';
 import '../screens/customers/customer_statement_screen.dart';
+import '../screens/customers/customer_ledger_screen.dart';
 import '../screens/customers/add_edit_customer_screen.dart';
 import '../screens/customers/customer_detail_screen.dart';
 import '../screens/customers/customers_screen.dart';
@@ -172,7 +173,8 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       final isBootstrapping =
           authState is AuthInitial || authState is AuthLoading;
       final isSplash = state.matchedLocation == RoutePaths.splash;
-      final isAuthRoute = state.matchedLocation == RoutePaths.login ||
+      final isAuthRoute =
+          state.matchedLocation == RoutePaths.login ||
           state.matchedLocation == RoutePaths.signUp ||
           state.matchedLocation == RoutePaths.forgotPassword ||
           state.matchedLocation.startsWith(RoutePaths.acceptInvite);
@@ -264,9 +266,8 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       ),
       GoRoute(
         path: RoutePaths.acceptInvite,
-        builder: (context, state) => AcceptInviteScreen(
-          inviteId: state.uri.queryParameters['id'],
-        ),
+        builder: (context, state) =>
+            AcceptInviteScreen(inviteId: state.uri.queryParameters['id']),
       ),
       GoRoute(
         path: RoutePaths.onboarding,
@@ -416,8 +417,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
             builder: (context, state) {
               final expenseId = state.pathParameters['expenseId']!;
               return BlocProvider(
-                create: (_) => getIt<ExpenseDetailBloc>()
-                  ..add(ExpenseDetailWatchStarted(expenseId)),
+                create: (_) =>
+                    getIt<ExpenseDetailBloc>()
+                      ..add(ExpenseDetailWatchStarted(expenseId)),
                 child: ExpenseDetailScreen(expenseId: expenseId),
               );
             },
@@ -428,8 +430,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 builder: (context, state) {
                   final expenseId = state.pathParameters['expenseId']!;
                   return BlocProvider(
-                    create: (_) => getIt<ExpenseFormBloc>()
-                      ..add(ExpenseFormLoadRequested(expenseId)),
+                    create: (_) =>
+                        getIt<ExpenseFormBloc>()
+                          ..add(ExpenseFormLoadRequested(expenseId)),
                     child: AddEditExpenseScreen(expenseId: expenseId),
                   );
                 },
@@ -529,8 +532,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
             builder: (context, state) {
               final supplierId = state.pathParameters['supplierId']!;
               return BlocProvider(
-                create: (_) => getIt<SupplierFormBloc>()
-                  ..add(SupplierFormLoadRequested(supplierId)),
+                create: (_) =>
+                    getIt<SupplierFormBloc>()
+                      ..add(SupplierFormLoadRequested(supplierId)),
                 child: SupplierDetailScreen(supplierId: supplierId),
               );
             },
@@ -541,8 +545,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 builder: (context, state) {
                   final supplierId = state.pathParameters['supplierId']!;
                   return BlocProvider(
-                    create: (_) => getIt<SupplierFormBloc>()
-                      ..add(SupplierFormLoadRequested(supplierId)),
+                    create: (_) =>
+                        getIt<SupplierFormBloc>()
+                          ..add(SupplierFormLoadRequested(supplierId)),
                     child: AddEditSupplierScreen(supplierId: supplierId),
                   );
                 },
@@ -591,8 +596,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                     bloc.add(
                       RawMaterialDetailWatchStarted(
                         factoryId: factoryId,
-                        materialType:
-                            RawMaterialType.fromString(materialType),
+                        materialType: RawMaterialType.fromString(materialType),
                       ),
                     );
                   }
@@ -616,8 +620,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         bloc.add(
                           StockMovementInitialized(
                             factoryId: factoryId,
-                            materialType:
-                                RawMaterialType.fromString(materialType),
+                            materialType: RawMaterialType.fromString(
+                              materialType,
+                            ),
                             movementType: StockMovementType.stockIn,
                           ),
                         );
@@ -645,8 +650,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         bloc.add(
                           StockMovementInitialized(
                             factoryId: factoryId,
-                            materialType:
-                                RawMaterialType.fromString(materialType),
+                            materialType: RawMaterialType.fromString(
+                              materialType,
+                            ),
                             movementType: StockMovementType.stockOut,
                           ),
                         );
@@ -675,8 +681,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                             bloc.add(
                               RawMaterialDetailWatchStarted(
                                 factoryId: factoryId,
-                                materialType:
-                                    RawMaterialType.fromString(materialType),
+                                materialType: RawMaterialType.fromString(
+                                  materialType,
+                                ),
                               ),
                             );
                           }
@@ -690,8 +697,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                             bloc.add(
                               RawMaterialAdjustmentInitialized(
                                 factoryId: factoryId,
-                                materialType:
-                                    RawMaterialType.fromString(materialType),
+                                materialType: RawMaterialType.fromString(
+                                  materialType,
+                                ),
                                 movementType: StockMovementType.adjustmentIn,
                               ),
                             );
@@ -722,8 +730,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                             bloc.add(
                               RawMaterialDetailWatchStarted(
                                 factoryId: factoryId,
-                                materialType:
-                                    RawMaterialType.fromString(materialType),
+                                materialType: RawMaterialType.fromString(
+                                  materialType,
+                                ),
                               ),
                             );
                           }
@@ -737,8 +746,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                             bloc.add(
                               RawMaterialAdjustmentInitialized(
                                 factoryId: factoryId,
-                                materialType:
-                                    RawMaterialType.fromString(materialType),
+                                materialType: RawMaterialType.fromString(
+                                  materialType,
+                                ),
                                 movementType: StockMovementType.adjustmentOut,
                               ),
                             );
@@ -759,8 +769,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 parentNavigatorKey: rootNavigatorKey,
                 builder: (context, state) {
                   final materialType = state.pathParameters['materialType']!;
-                  final transactionId =
-                      state.pathParameters['transactionId']!;
+                  final transactionId = state.pathParameters['transactionId']!;
                   return BlocProvider(
                     create: (_) {
                       final bloc = getIt<RawMaterialDetailBloc>();
@@ -769,8 +778,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         bloc.add(
                           RawMaterialDetailWatchStarted(
                             factoryId: factoryId,
-                            materialType:
-                                RawMaterialType.fromString(materialType),
+                            materialType: RawMaterialType.fromString(
+                              materialType,
+                            ),
                           ),
                         );
                       }
@@ -837,8 +847,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
             builder: (context, state) {
               final batchId = state.pathParameters['batchId']!;
               return BlocProvider(
-                create: (_) => getIt<ProductionFormBloc>()
-                  ..add(ProductionFormLoadRequested(batchId)),
+                create: (_) =>
+                    getIt<ProductionFormBloc>()
+                      ..add(ProductionFormLoadRequested(batchId)),
                 child: AddProductionBatchScreen(batchId: batchId),
               );
             },
@@ -906,9 +917,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                   }
                   return bloc;
                 },
-                child: FinishedGoodDetailScreen(
-                  finishedGoodId: finishedGoodId,
-                ),
+                child: FinishedGoodDetailScreen(finishedGoodId: finishedGoodId),
               );
             },
             routes: [
@@ -916,7 +925,8 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 path: 'adjust-in',
                 parentNavigatorKey: rootNavigatorKey,
                 builder: (context, state) {
-                  final finishedGoodId = state.pathParameters['finishedGoodId']!;
+                  final finishedGoodId =
+                      state.pathParameters['finishedGoodId']!;
                   final factoryId = readFactoryId(context);
                   return MultiBlocProvider(
                     providers: [
@@ -942,7 +952,8 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                               InventoryAdjustmentInitialized(
                                 factoryId: factoryId,
                                 finishedGoodId: finishedGoodId,
-                                movementType: InventoryMovementType.adjustmentIn,
+                                movementType:
+                                    InventoryMovementType.adjustmentIn,
                               ),
                             );
                           }
@@ -952,8 +963,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                     ],
                     child: RecordInventoryAdjustmentScreen(
                       finishedGoodId: finishedGoodId,
-                      movementTypeName:
-                          InventoryMovementType.adjustmentIn.name,
+                      movementTypeName: InventoryMovementType.adjustmentIn.name,
                     ),
                   );
                 },
@@ -962,7 +972,8 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 path: 'adjust-out',
                 parentNavigatorKey: rootNavigatorKey,
                 builder: (context, state) {
-                  final finishedGoodId = state.pathParameters['finishedGoodId']!;
+                  final finishedGoodId =
+                      state.pathParameters['finishedGoodId']!;
                   final factoryId = readFactoryId(context);
                   return MultiBlocProvider(
                     providers: [
@@ -1009,9 +1020,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 path: 'correct/:transactionId',
                 parentNavigatorKey: rootNavigatorKey,
                 builder: (context, state) {
-                  final finishedGoodId = state.pathParameters['finishedGoodId']!;
-                  final transactionId =
-                      state.pathParameters['transactionId']!;
+                  final finishedGoodId =
+                      state.pathParameters['finishedGoodId']!;
+                  final transactionId = state.pathParameters['transactionId']!;
                   return BlocProvider(
                     create: (_) {
                       final bloc = getIt<FinishedGoodsDetailBloc>();
@@ -1118,8 +1129,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 builder: (context, state) {
                   final employeeId = state.pathParameters['employeeId']!;
                   return BlocProvider(
-                    create: (_) => getIt<EmployeeFormBloc>()
-                      ..add(EmployeeFormLoadRequested(employeeId)),
+                    create: (_) =>
+                        getIt<EmployeeFormBloc>()
+                          ..add(EmployeeFormLoadRequested(employeeId)),
                     child: AddEditEmployeeScreen(employeeId: employeeId),
                   );
                 },
@@ -1279,8 +1291,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 builder: (context, state) {
                   final equipmentId = state.pathParameters['equipmentId']!;
                   return BlocProvider(
-                    create: (_) => getIt<EquipmentFormBloc>()
-                      ..add(EquipmentFormLoadRequested(equipmentId)),
+                    create: (_) =>
+                        getIt<EquipmentFormBloc>()
+                          ..add(EquipmentFormLoadRequested(equipmentId)),
                     child: AddEditEquipmentScreen(equipmentId: equipmentId),
                   );
                 },
@@ -1291,8 +1304,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 builder: (context, state) {
                   final equipmentId = state.pathParameters['equipmentId']!;
                   return BlocProvider(
-                    create: (_) => getIt<MaintenanceFormBloc>()
-                      ..add(MaintenanceFormInitialized(equipmentId)),
+                    create: (_) =>
+                        getIt<MaintenanceFormBloc>()
+                          ..add(MaintenanceFormInitialized(equipmentId)),
                     child: RecordMaintenanceScreen(equipmentId: equipmentId),
                   );
                 },
@@ -1316,10 +1330,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
               final factoryId = readFactoryId(context);
               if (factoryId != null) {
                 bloc.add(
-                  QcListWatchStarted(
-                    factoryId,
-                    initialFilter: initialFilter,
-                  ),
+                  QcListWatchStarted(factoryId, initialFilter: initialFilter),
                 );
               }
               return bloc;
@@ -1366,8 +1377,8 @@ GoRouter createAppRouter(AuthBloc authBloc) {
             builder: (context, state) {
               final qcId = state.pathParameters['qcId']!;
               return BlocProvider(
-                create: (_) => getIt<QcFormBloc>()
-                  ..add(QcFormLoadRequested(qcId)),
+                create: (_) =>
+                    getIt<QcFormBloc>()..add(QcFormLoadRequested(qcId)),
                 child: RecordQcScreen(qcId: qcId),
               );
             },
@@ -1465,8 +1476,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                     builder: (context, state) {
                       final invoiceId = state.pathParameters['invoiceId']!;
                       return BlocProvider(
-                        create: (_) => getIt<JobWorkInvoiceBloc>()
-                          ..add(JobWorkInvoiceLoadById(invoiceId)),
+                        create: (_) =>
+                            getIt<JobWorkInvoiceBloc>()
+                              ..add(JobWorkInvoiceLoadById(invoiceId)),
                         child: EditJobWorkInvoiceScreen(invoiceId: invoiceId),
                       );
                     },
@@ -1477,8 +1489,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                     builder: (context, state) {
                       final invoiceId = state.pathParameters['invoiceId']!;
                       return BlocProvider(
-                        create: (_) => getIt<JobWorkInvoiceBloc>()
-                          ..add(JobWorkInvoiceLoadById(invoiceId)),
+                        create: (_) =>
+                            getIt<JobWorkInvoiceBloc>()
+                              ..add(JobWorkInvoiceLoadById(invoiceId)),
                         child: RecordPaymentScreen(invoiceId: invoiceId),
                       );
                     },
@@ -1487,13 +1500,12 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: ':paymentId/edit',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final invoiceId =
-                              state.pathParameters['invoiceId']!;
-                          final paymentId =
-                              state.pathParameters['paymentId']!;
+                          final invoiceId = state.pathParameters['invoiceId']!;
+                          final paymentId = state.pathParameters['paymentId']!;
                           return BlocProvider(
-                            create: (_) => getIt<JobWorkInvoiceBloc>()
-                              ..add(JobWorkInvoiceLoadById(invoiceId)),
+                            create: (_) =>
+                                getIt<JobWorkInvoiceBloc>()
+                                  ..add(JobWorkInvoiceLoadById(invoiceId)),
                             child: RecordPaymentScreen(
                               invoiceId: invoiceId,
                               paymentId: paymentId,
@@ -1520,8 +1532,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                     builder: (context, state) {
                       final jobWorkId = state.pathParameters['jobWorkId']!;
                       return BlocProvider(
-                        create: (_) => getIt<JobWorkFormBloc>()
-                          ..add(JobWorkFormLoadRequested(jobWorkId)),
+                        create: (_) =>
+                            getIt<JobWorkFormBloc>()
+                              ..add(JobWorkFormLoadRequested(jobWorkId)),
                         child: JobWorkDetailScreen(jobWorkId: jobWorkId),
                       );
                     },
@@ -1530,14 +1543,12 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'all-loads',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           return BlocProvider(
-                            create: (_) => getIt<JobWorkFormBloc>()
-                              ..add(JobWorkFormLoadRequested(jobWorkId)),
-                            child: JobWorkAllLoadsScreen(
-                              jobWorkId: jobWorkId,
-                            ),
+                            create: (_) =>
+                                getIt<JobWorkFormBloc>()
+                                  ..add(JobWorkFormLoadRequested(jobWorkId)),
+                            child: JobWorkAllLoadsScreen(jobWorkId: jobWorkId),
                           );
                         },
                       ),
@@ -1545,11 +1556,11 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'edit',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           return BlocProvider(
-                            create: (_) => getIt<JobWorkFormBloc>()
-                              ..add(JobWorkFormLoadRequested(jobWorkId)),
+                            create: (_) =>
+                                getIt<JobWorkFormBloc>()
+                                  ..add(JobWorkFormLoadRequested(jobWorkId)),
                             child: AddEditJobWorkScreen(jobWorkId: jobWorkId),
                           );
                         },
@@ -1558,8 +1569,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'loads/add',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           return BlocProvider(
                             create: (_) => getIt<JobWorkLoadFormBloc>()
                               ..add(
@@ -1575,8 +1585,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'loads/:loadId/edit',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           final loadId = state.pathParameters['loadId']!;
                           return BlocProvider(
                             create: (_) => getIt<JobWorkLoadFormBloc>()
@@ -1597,8 +1606,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'loads/:loadId',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           final loadId = state.pathParameters['loadId']!;
                           return BlocProvider(
                             create: (_) => getIt<JobWorkLoadDetailBloc>()
@@ -1619,8 +1627,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'loads/:loadId/invoice',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           final loadId = state.pathParameters['loadId']!;
                           return BlocProvider(
                             create: (_) => getIt<JobWorkInvoiceBloc>()
@@ -1642,8 +1649,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'loads/:loadId/record-output',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           final loadId = state.pathParameters['loadId']!;
                           return BlocProvider(
                             create: (_) => getIt<JobWorkOutputBloc>()
@@ -1664,17 +1670,16 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'loads/:loadId/collect-material',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           final loadId = state.pathParameters['loadId']!;
                           return BlocProvider(
-                            create: (_) => getIt<JobWorkCollectionFormBloc>()
-                              ..add(
-                                JobWorkCollectionFormInitialized(
-                                  jobWorkOrderId: jobWorkId,
-                                  loadId: loadId,
+                            create: (_) =>
+                                getIt<JobWorkCollectionFormBloc>()..add(
+                                  JobWorkCollectionFormInitialized(
+                                    jobWorkOrderId: jobWorkId,
+                                    loadId: loadId,
+                                  ),
                                 ),
-                              ),
                             child: CollectMaterialScreen(
                               jobWorkId: jobWorkId,
                               loadId: loadId,
@@ -1686,18 +1691,15 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'collect-material',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           return BlocProvider(
-                            create: (_) => getIt<JobWorkCollectionFormBloc>()
-                              ..add(
-                                JobWorkCollectionFormInitialized(
-                                  jobWorkOrderId: jobWorkId,
+                            create: (_) =>
+                                getIt<JobWorkCollectionFormBloc>()..add(
+                                  JobWorkCollectionFormInitialized(
+                                    jobWorkOrderId: jobWorkId,
+                                  ),
                                 ),
-                              ),
-                            child: CollectMaterialScreen(
-                              jobWorkId: jobWorkId,
-                            ),
+                            child: CollectMaterialScreen(jobWorkId: jobWorkId),
                           );
                         },
                       ),
@@ -1705,8 +1707,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'record-output',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           return BlocProvider(
                             create: (_) => getIt<JobWorkOutputBloc>()
                               ..add(
@@ -1724,10 +1725,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'grand-invoice',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
-                          final generate = state.uri.queryParameters['generate'] ==
-                              '1';
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
+                          final generate =
+                              state.uri.queryParameters['generate'] == '1';
                           return JobWorkGrandInvoiceScreen(
                             jobWorkId: jobWorkId,
                             generateMissing: generate,
@@ -1738,8 +1738,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: 'invoice',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final jobWorkId =
-                              state.pathParameters['jobWorkId']!;
+                          final jobWorkId = state.pathParameters['jobWorkId']!;
                           return BlocProvider(
                             create: (_) => getIt<JobWorkInvoiceBloc>()
                               ..add(
@@ -1807,13 +1806,25 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                     },
                   ),
                   GoRoute(
+                    path: 'ledger/:customerId',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final customerId = state.pathParameters['customerId']!;
+                      return MaterialPage<void>(
+                        key: state.pageKey,
+                        child: CustomerLedgerScreen(customerId: customerId),
+                      );
+                    },
+                  ),
+                  GoRoute(
                     path: ':customerId',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) {
                       final customerId = state.pathParameters['customerId']!;
                       return BlocProvider(
-                        create: (_) => getIt<CustomerFormBloc>()
-                          ..add(CustomerFormLoadRequested(customerId)),
+                        create: (_) =>
+                            getIt<CustomerFormBloc>()
+                              ..add(CustomerFormLoadRequested(customerId)),
                         child: CustomerDetailScreen(customerId: customerId),
                       );
                     },
@@ -1825,8 +1836,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                           final customerId =
                               state.pathParameters['customerId']!;
                           return BlocProvider(
-                            create: (_) => getIt<CustomerFormBloc>()
-                              ..add(CustomerFormLoadRequested(customerId)),
+                            create: (_) =>
+                                getIt<CustomerFormBloc>()
+                                  ..add(CustomerFormLoadRequested(customerId)),
                             child: AddEditCustomerScreen(
                               customerId: customerId,
                             ),
@@ -1849,8 +1861,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                       final bloc = getIt<SalesAgreementListBloc>();
                       final factoryId = readFactoryId(context);
                       if (factoryId != null) {
-                        final filter =
-                            SalesAgreementListStatusFilter.fromQuery(
+                        final filter = SalesAgreementListStatusFilter.fromQuery(
                           state.uri.queryParameters['filter'],
                         );
                         bloc.add(
@@ -1929,8 +1940,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                     builder: (context, state) {
                       final invoiceId = state.pathParameters['invoiceId']!;
                       return BlocProvider(
-                        create: (_) => getIt<SalesInvoiceBloc>()
-                          ..add(SalesInvoiceLoadById(invoiceId)),
+                        create: (_) =>
+                            getIt<SalesInvoiceBloc>()
+                              ..add(SalesInvoiceLoadById(invoiceId)),
                         child: EditSalesInvoiceScreen(invoiceId: invoiceId),
                       );
                     },
@@ -1941,8 +1953,9 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                     builder: (context, state) {
                       final invoiceId = state.pathParameters['invoiceId']!;
                       return BlocProvider(
-                        create: (_) => getIt<SalesInvoiceBloc>()
-                          ..add(SalesInvoiceLoadById(invoiceId)),
+                        create: (_) =>
+                            getIt<SalesInvoiceBloc>()
+                              ..add(SalesInvoiceLoadById(invoiceId)),
                         child: RecordSalesPaymentScreen(invoiceId: invoiceId),
                       );
                     },
@@ -1951,13 +1964,12 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                         path: ':paymentId/edit',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) {
-                          final invoiceId =
-                              state.pathParameters['invoiceId']!;
-                          final paymentId =
-                              state.pathParameters['paymentId']!;
+                          final invoiceId = state.pathParameters['invoiceId']!;
+                          final paymentId = state.pathParameters['paymentId']!;
                           return BlocProvider(
-                            create: (_) => getIt<SalesInvoiceBloc>()
-                              ..add(SalesInvoiceLoadById(invoiceId)),
+                            create: (_) =>
+                                getIt<SalesInvoiceBloc>()
+                                  ..add(SalesInvoiceLoadById(invoiceId)),
                             child: RecordSalesPaymentScreen(
                               invoiceId: invoiceId,
                               paymentId: paymentId,
@@ -1971,13 +1983,10 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                     path: ':agreementId',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) {
-                      final agreementId =
-                          state.pathParameters['agreementId']!;
+                      final agreementId = state.pathParameters['agreementId']!;
                       return BlocProvider(
                         create: (_) => getIt<SalesAgreementDetailBloc>()
-                          ..add(
-                            SalesAgreementDetailWatchStarted(agreementId),
-                          ),
+                          ..add(SalesAgreementDetailWatchStarted(agreementId)),
                         child: SalesAgreementDetailScreen(
                           agreementId: agreementId,
                         ),
@@ -2068,9 +2077,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                               state.pathParameters['salesOrderId']!;
                           return BlocProvider(
                             create: (_) => getIt<SalesOrderFormBloc>()
-                              ..add(
-                                SalesOrderFormLoadRequested(salesOrderId),
-                              ),
+                              ..add(SalesOrderFormLoadRequested(salesOrderId)),
                             child: SalesOrderDetailScreen(
                               salesOrderId: salesOrderId,
                               agreementId: agreementId,
@@ -2226,13 +2233,16 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                               bloc.add(
                                 DeliveryDetailWatchStarted(
                                   deliveryId,
-                                  driverEmployeeId:
-                                      readDriverEmployeeId(context),
+                                  driverEmployeeId: readDriverEmployeeId(
+                                    context,
+                                  ),
                                 ),
                               );
                               return bloc;
                             },
-                            child: DeliveryChallanScreen(deliveryId: deliveryId),
+                            child: DeliveryChallanScreen(
+                              deliveryId: deliveryId,
+                            ),
                           );
                         },
                       ),
@@ -2243,9 +2253,12 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                           final deliveryId =
                               state.pathParameters['deliveryId']!;
                           return BlocProvider(
-                            create: (_) => getIt<DeliveryConfirmBloc>()
-                              ..add(DeliveryConfirmInitialized(deliveryId)),
-                            child: ConfirmDeliveryScreen(deliveryId: deliveryId),
+                            create: (_) =>
+                                getIt<DeliveryConfirmBloc>()
+                                  ..add(DeliveryConfirmInitialized(deliveryId)),
+                            child: ConfirmDeliveryScreen(
+                              deliveryId: deliveryId,
+                            ),
                           );
                         },
                       ),

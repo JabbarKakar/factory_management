@@ -11,6 +11,7 @@ class CustomerStatementDateRangeSection extends StatelessWidget {
     required this.onPickFrom,
     required this.onPickTo,
     this.enabled = true,
+    this.title = AppStrings.statementDateRange,
     super.key,
   });
 
@@ -19,13 +20,14 @@ class CustomerStatementDateRangeSection extends StatelessWidget {
   final VoidCallback onPickFrom;
   final VoidCallback onPickTo;
   final bool enabled;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat.yMMMd();
 
     return JobWorkDetailSection(
-      title: AppStrings.statementDateRange,
+      title: title,
       icon: Icons.date_range_outlined,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),

@@ -591,8 +591,13 @@ abstract final class AppStrings {
   static const String savePayment = 'Save Payment';
   static const String noPaymentsYet = 'No payments recorded yet';
   static const String accountLedger = 'Account Ledger';
+  static const String ledgerPeriod = 'Ledger Period';
   static const String ledgerOpeningBalanceNote =
       'Balance includes remaining opening balance plus unpaid invoices.';
+  static const String showingLatestLedger = 'Showing latest activity';
+  static const String ledgerLoadError = 'Could not load account ledger';
+  static const String noLedgerActivityInPeriod =
+      'No invoices or payments in this period';
   static const String openingBalancePaid = 'Opening balance paid';
   static const String openingBalanceRemaining = 'Opening balance remaining';
   static const String payOpeningBalance = 'Pay Opening Balance';

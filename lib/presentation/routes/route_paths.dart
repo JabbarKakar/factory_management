@@ -43,22 +43,19 @@ abstract final class RoutePaths {
   static String jobWorkEditLoad({
     required String jobWorkId,
     required String loadId,
-  }) =>
-      '/job-work/$jobWorkId/loads/$loadId/edit';
+  }) => '/job-work/$jobWorkId/loads/$loadId/edit';
 
   static String jobWorkLoadDetail({
     required String jobWorkId,
     required String loadId,
-  }) =>
-      '/job-work/$jobWorkId/loads/$loadId';
+  }) => '/job-work/$jobWorkId/loads/$loadId';
 
   static String jobWorkRecordOutput(String id) => '/job-work/$id/record-output';
 
   static String jobWorkLoadRecordOutput({
     required String jobWorkId,
     required String loadId,
-  }) =>
-      '/job-work/$jobWorkId/loads/$loadId/record-output';
+  }) => '/job-work/$jobWorkId/loads/$loadId/record-output';
 
   static String jobWorkCollectMaterial(String id) =>
       '/job-work/$id/collect-material';
@@ -66,13 +63,13 @@ abstract final class RoutePaths {
   static String jobWorkLoadCollectMaterial({
     required String jobWorkId,
     required String loadId,
-  }) =>
-      '/job-work/$jobWorkId/loads/$loadId/collect-material';
+  }) => '/job-work/$jobWorkId/loads/$loadId/collect-material';
 
   static String jobWorkCollectionSlip(String collectionId) =>
       '/job-work/collections/$collectionId/slip';
 
-  static String jobWorkInvoice(String jobWorkId) => '/job-work/$jobWorkId/invoice';
+  static String jobWorkInvoice(String jobWorkId) =>
+      '/job-work/$jobWorkId/invoice';
 
   static String jobWorkGrandInvoice(
     String jobWorkId, {
@@ -86,8 +83,7 @@ abstract final class RoutePaths {
   static String jobWorkLoadInvoice({
     required String jobWorkId,
     required String loadId,
-  }) =>
-      '/job-work/$jobWorkId/loads/$loadId/invoice';
+  }) => '/job-work/$jobWorkId/loads/$loadId/invoice';
 
   static String recordPayment(String invoiceId) =>
       '/job-work/invoices/$invoiceId/payment';
@@ -105,6 +101,8 @@ abstract final class RoutePaths {
   static String customerEdit(String id) => '/customers/$id/edit';
 
   static String customerStatement(String id) => '/customers/statement/$id';
+
+  static String customerLedger(String id) => '/customers/ledger/$id';
   static const String sales = '/sales';
   static const String salesAdd = '/sales/add';
 
@@ -139,20 +137,17 @@ abstract final class RoutePaths {
   static String salesOrderDetail({
     required String agreementId,
     required String salesOrderId,
-  }) =>
-      '/sales/$agreementId/orders/$salesOrderId';
+  }) => '/sales/$agreementId/orders/$salesOrderId';
 
   static String salesOrderEdit({
     required String agreementId,
     required String salesOrderId,
-  }) =>
-      '/sales/$agreementId/orders/$salesOrderId/edit';
+  }) => '/sales/$agreementId/orders/$salesOrderId/edit';
 
   static String salesInvoice({
     required String agreementId,
     required String salesOrderId,
-  }) =>
-      '/sales/$agreementId/orders/$salesOrderId/invoice';
+  }) => '/sales/$agreementId/orders/$salesOrderId/invoice';
 
   /// Deep link by order id only (resolves Agreement parent).
   static String salesOrderLink(String salesOrderId) =>
@@ -211,10 +206,7 @@ abstract final class RoutePaths {
   static String rawMaterialDetail(String materialType) =>
       '/raw-materials/$materialType';
 
-  static String rawMaterialStockIn(
-    String materialType, {
-    String? supplierId,
-  }) {
+  static String rawMaterialStockIn(String materialType, {String? supplierId}) {
     final query = <String, String>{};
     if (supplierId != null && supplierId.isNotEmpty) {
       query['supplierId'] = supplierId;
@@ -237,8 +229,7 @@ abstract final class RoutePaths {
   static String rawMaterialCorrectEntry(
     String materialType,
     String transactionId,
-  ) =>
-      '/raw-materials/$materialType/correct/$transactionId';
+  ) => '/raw-materials/$materialType/correct/$transactionId';
 
   static const String production = '/production';
   static const String productionAdd = '/production/add';
@@ -341,8 +332,7 @@ abstract final class RoutePaths {
   static String qualityChecksAddForReference({
     required QcReferenceType refType,
     required String referenceId,
-  }) =>
-      '$qualityChecksAdd?refType=${refType.name}&referenceId=$referenceId';
+  }) => '$qualityChecksAdd?refType=${refType.name}&referenceId=$referenceId';
 
   static String qualityChecksList({QcListFilter? filter}) {
     if (filter == null || filter == QcListFilter.all) {
