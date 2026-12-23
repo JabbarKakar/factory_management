@@ -28,12 +28,25 @@ class CustomerAccountSummarySection extends StatelessWidget {
       openingBalancePaid > 0.005 ||
       openingBalanceRemaining > 0.005;
 
-  String get _orderDueLabel => switch (customer.serviceType) {
-    CustomerServiceType.buyer => AppStrings.sales,
-    CustomerServiceType.jobWork => AppStrings.jobWork,
-    CustomerServiceType.both ||
-    CustomerServiceType.other => AppStrings.jobAndSalesShort,
-  };
+  bool get _showJobWork {
+    if (customer.serviceType == CustomerServiceType.buyer) return false;
+    if (customer.serviceType == CustomerServiceType.other) {
+      return (summary?.jobWorkOrderCount ?? 0) > 0 ||
+          (summary?.jobWorkRevenue ?? 0) > 0.005 ||
+          (summary?.jobWorkPaid ?? 0) > 0.005;
+    }
+    return true;
+  }
+
+  bool get _showSales {
+    if (customer.serviceType == CustomerServiceType.jobWork) return false;
+    if (customer.serviceType == CustomerServiceType.other) {
+      return (summary?.salesOrderCount ?? 0) > 0 ||
+          (summary?.salesRevenue ?? 0) > 0.005 ||
+          (summary?.salesPaid ?? 0) > 0.005;
+    }
+    return true;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +58,22 @@ class CustomerAccountSummarySection extends StatelessWidget {
             .clamp(0.0, double.infinity)
             .toDouble();
     final orderDueAmount = summary?.totalRevenue ?? (orderPaid + orderRemaining);
+    final jobWorkDueAmount = summary?.jobWorkRevenue ??
+        (customer.serviceType == CustomerServiceType.jobWork
+            ? orderDueAmount
+            : 0);
+    final jobWorkPaid = summary?.jobWorkPaid ??
+        (customer.serviceType == CustomerServiceType.jobWork ? orderPaid : 0);
+    final jobWorkRemaining = summary?.jobWorkDue ??
+        (customer.serviceType == CustomerServiceType.jobWork
+            ? orderRemaining
+            : 0);
+    final salesDueAmount = summary?.salesRevenue ??
+        (customer.serviceType == CustomerServiceType.buyer ? orderDueAmount : 0);
+    final salesPaid = summary?.salesPaid ??
+        (customer.serviceType == CustomerServiceType.buyer ? orderPaid : 0);
+    final salesRemaining = summary?.salesDue ??
+        (customer.serviceType == CustomerServiceType.buyer ? orderRemaining : 0);
     final totalDueAmount = customer.openingBalance + orderDueAmount;
     final totalPaid = summary?.totalPaid ?? customer.totalAmountPaid;
     final totalRemaining = summary?.totalDue ?? customer.balance;
@@ -116,13 +145,22 @@ class CustomerAccountSummarySection extends StatelessWidget {
                     paid: openingBalancePaid,
                     remaining: openingBalanceRemaining,
                   ),
-                _amountRow(
-                  context,
-                  label: _orderDueLabel,
-                  due: orderDueAmount,
-                  paid: orderPaid,
-                  remaining: orderRemaining,
-                ),
+                if (_showJobWork)
+                  _amountRow(
+                    context,
+                    label: AppStrings.jobWork,
+                    due: jobWorkDueAmount,
+                    paid: jobWorkPaid,
+                    remaining: jobWorkRemaining,
+                  ),
+                if (_showSales)
+                  _amountRow(
+                    context,
+                    label: AppStrings.sales,
+                    due: salesDueAmount,
+                    paid: salesPaid,
+                    remaining: salesRemaining,
+                  ),
                 _amountRow(
                   context,
                   label: AppStrings.total,

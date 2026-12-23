@@ -26,6 +26,12 @@ class CustomerFinancialSummary extends Equatable {
     this.openingBalanceRemaining = 0.0,
     this.orderPaid = 0.0,
     this.orderDue = 0.0,
+    this.jobWorkRevenue = 0.0,
+    this.jobWorkPaid = 0.0,
+    this.jobWorkDue = 0.0,
+    this.salesRevenue = 0.0,
+    this.salesPaid = 0.0,
+    this.salesDue = 0.0,
     this.unallocatedCredit = 0.0,
     this.nextDueDate,
     this.jobWorkOrderCount = 0,
@@ -41,6 +47,12 @@ class CustomerFinancialSummary extends Equatable {
   final double totalDue;
   final double orderPaid;
   final double orderDue;
+  final double jobWorkRevenue;
+  final double jobWorkPaid;
+  final double jobWorkDue;
+  final double salesRevenue;
+  final double salesPaid;
+  final double salesDue;
   final double unallocatedCredit;
   final CustomerBalanceStatus balanceStatus;
   final DateTime? nextDueDate;
@@ -58,6 +70,12 @@ class CustomerFinancialSummary extends Equatable {
     totalDue,
     orderPaid,
     orderDue,
+    jobWorkRevenue,
+    jobWorkPaid,
+    jobWorkDue,
+    salesRevenue,
+    salesPaid,
+    salesDue,
     unallocatedCredit,
     balanceStatus,
     nextDueDate,
@@ -264,6 +282,32 @@ abstract final class CustomerBalanceCalculator {
     final orderPaid = orderPayments.isNotEmpty
         ? double.parse(orderPaymentCash.toStringAsFixed(2))
         : rollupPaid;
+    final jobWorkCash = orderPayments
+        .where((payment) => payment.invoiceType == InvoiceType.jobWork)
+        .fold<double>(0, (sum, payment) => sum + payment.amount);
+    final salesCash = orderPayments
+        .where((payment) => payment.invoiceType == InvoiceType.sales)
+        .fold<double>(0, (sum, payment) => sum + payment.amount);
+    final jobWorkRevenueRounded = double.parse(
+      jobWorkRevenue.toStringAsFixed(2),
+    );
+    final salesRevenueRounded = double.parse(salesRevenue.toStringAsFixed(2));
+    final jobWorkPaidDisplay = orderPayments.isEmpty
+        ? double.parse(jobWorkPaid.toStringAsFixed(2))
+        : double.parse(jobWorkCash.toStringAsFixed(2));
+    final salesPaidDisplay = orderPayments.isEmpty
+        ? double.parse(salesPaid.toStringAsFixed(2))
+        : double.parse(salesCash.toStringAsFixed(2));
+    final jobWorkDueDisplay = double.parse(
+      (jobWorkRevenueRounded - jobWorkPaidDisplay)
+          .clamp(0.0, double.infinity)
+          .toStringAsFixed(2),
+    );
+    final salesDueDisplay = double.parse(
+      (salesRevenueRounded - salesPaidDisplay)
+          .clamp(0.0, double.infinity)
+          .toStringAsFixed(2),
+    );
     final totalPaid = double.parse(
       (orderPaid + openingBalancePaid).toStringAsFixed(2),
     );
@@ -319,6 +363,12 @@ abstract final class CustomerBalanceCalculator {
       totalDue: totalDue,
       orderPaid: orderPaid,
       orderDue: orderDue,
+      jobWorkRevenue: jobWorkRevenueRounded,
+      jobWorkPaid: jobWorkPaidDisplay,
+      jobWorkDue: jobWorkDueDisplay,
+      salesRevenue: salesRevenueRounded,
+      salesPaid: salesPaidDisplay,
+      salesDue: salesDueDisplay,
       unallocatedCredit: unallocatedCredit,
       balanceStatus: balanceStatus,
       nextDueDate: nextDueDate,
