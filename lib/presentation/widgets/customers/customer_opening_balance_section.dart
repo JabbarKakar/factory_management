@@ -40,7 +40,12 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
             context.userCanEdit(AppModule.customers) ||
             context.userCanCreate(AppModule.sales) ||
             context.userCanCreate(AppModule.jobWork));
+    final canEdit =
+        context.userCanEdit(AppModule.customers) ||
+        context.userCanEdit(AppModule.sales) ||
+        context.userCanEdit(AppModule.jobWork);
     final canDelete = context.userCanDelete(AppModule.customers);
+    final canManagePayments = canEdit || canDelete;
     final isCompact = MediaQuery.sizeOf(context).width < 600;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
@@ -172,7 +177,7 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
                     0: const FlexColumnWidth(1.2),
                     1: const FlexColumnWidth(1),
                     2: const FlexColumnWidth(1.1),
-                    if (canDelete) 3: const FixedColumnWidth(36),
+                    if (canManagePayments) 3: const FixedColumnWidth(36),
                   },
                   children: [
                     TableRow(
@@ -184,7 +189,8 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
                         _TableCell(text: AppStrings.date, header: true),
                         _TableCell(text: AppStrings.method, header: true),
                         _TableCell(text: AppStrings.paid, header: true),
-                        if (canDelete) const _TableCell(text: '', header: true),
+                        if (canManagePayments)
+                          const _TableCell(text: '', header: true),
                       ],
                     ),
                     for (final payment in payments)
@@ -203,8 +209,14 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
                             ),
                             color: AppColors.success,
                           ),
-                          if (canDelete)
-                            _DeletePaymentCell(payment: payment),
+                          if (canManagePayments)
+                            _PaymentActionsCell(
+                              payment: payment,
+                              customer: customer,
+                              remaining: remaining,
+                              canEdit: canEdit,
+                              canDelete: canDelete,
+                            ),
                         ],
                       ),
                   ],
@@ -258,10 +270,29 @@ class _TableCell extends StatelessWidget {
   }
 }
 
-class _DeletePaymentCell extends StatelessWidget {
-  const _DeletePaymentCell({required this.payment});
+class _PaymentActionsCell extends StatelessWidget {
+  const _PaymentActionsCell({
+    required this.payment,
+    required this.customer,
+    required this.remaining,
+    required this.canEdit,
+    required this.canDelete,
+  });
 
   final Payment payment;
+  final Customer customer;
+  final double remaining;
+  final bool canEdit;
+  final bool canDelete;
+
+  Future<void> _edit(BuildContext context) {
+    return RecordOpeningBalancePaymentDialog.show(
+      context,
+      customer: customer,
+      remaining: remaining,
+      existingPayment: payment,
+    );
+  }
 
   Future<void> _delete(BuildContext context) async {
     final confirmed = await AppConfirmDialog.show(
@@ -295,12 +326,19 @@ class _DeletePaymentCell extends StatelessWidget {
     return Center(
       child: TileOptionsButton(
         actions: [
-          TileMenuAction(
-            label: AppStrings.deletePayment,
-            icon: Icons.delete_outline_rounded,
-            destructive: true,
-            onSelected: () => _delete(context),
-          ),
+          if (canEdit)
+            TileMenuAction(
+              label: AppStrings.editPayment,
+              icon: Icons.edit_outlined,
+              onSelected: () => _edit(context),
+            ),
+          if (canDelete)
+            TileMenuAction(
+              label: AppStrings.deletePayment,
+              icon: Icons.delete_outline_rounded,
+              destructive: true,
+              onSelected: () => _delete(context),
+            ),
         ],
       ),
     );

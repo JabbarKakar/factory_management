@@ -7,6 +7,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/repositories/payment_repository.dart';
 import '../../../domain/entities/customer.dart';
+import '../../../domain/entities/payment.dart';
 import '../../../domain/enums/invoice_enums.dart';
 import '../dialogs/app_bottom_sheet.dart';
 import '../forms/app_form_fields.dart';
@@ -15,16 +16,19 @@ class RecordOpeningBalancePaymentDialog extends StatefulWidget {
   const RecordOpeningBalancePaymentDialog({
     required this.customer,
     required this.remaining,
+    this.existingPayment,
     super.key,
   });
 
   final Customer customer;
   final double remaining;
+  final Payment? existingPayment;
 
   static Future<bool?> show(
     BuildContext context, {
     required Customer customer,
     required double remaining,
+    Payment? existingPayment,
   }) {
     return AppBottomSheet.show<bool>(
       context,
@@ -32,6 +36,7 @@ class RecordOpeningBalancePaymentDialog extends StatefulWidget {
       child: RecordOpeningBalancePaymentDialog(
         customer: customer,
         remaining: remaining,
+        existingPayment: existingPayment,
       ),
     );
   }
@@ -52,14 +57,28 @@ class _RecordOpeningBalancePaymentDialogState
   PaymentMethod _paymentMethod = PaymentMethod.cash;
   bool _isSubmitting = false;
 
+  bool get _isEditing => widget.existingPayment != null;
+
+  double get _maxPayable =>
+      widget.remaining + (widget.existingPayment?.amount ?? 0);
+
   @override
   void initState() {
     super.initState();
+    final existing = widget.existingPayment;
     _amountController = TextEditingController(
-      text: widget.remaining > 0
+      text: existing != null
+          ? ThousandsTextInputFormatter.format(existing.amount)
+          : widget.remaining > 0
           ? ThousandsTextInputFormatter.format(widget.remaining)
           : '',
     );
+    if (existing != null) {
+      _paymentDate = existing.paymentDate;
+      _paymentMethod = existing.method;
+      _referenceController.text = existing.reference ?? '';
+      _notesController.text = existing.notes ?? '';
+    }
   }
 
   @override
@@ -88,7 +107,7 @@ class _RecordOpeningBalancePaymentDialogState
     final amount =
         ThousandsTextInputFormatter.tryParseDouble(_amountController.text) ?? 0;
     if (amount <= 0) return;
-    if (amount > widget.remaining + 0.005) {
+    if (amount > _maxPayable + 0.005) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text(AppStrings.openingBalancePaymentExceedsRemaining),
@@ -100,24 +119,39 @@ class _RecordOpeningBalancePaymentDialogState
 
     setState(() => _isSubmitting = true);
     try {
-      await getIt<PaymentRepository>().recordOpeningBalancePayment(
-        customerId: widget.customer.id,
-        amount: amount,
-        method: _paymentMethod,
-        paymentDate: _paymentDate,
-        reference: _referenceController.text.trim().isEmpty
-            ? null
-            : _referenceController.text.trim(),
-        notes: _notesController.text.trim().isEmpty
-            ? null
-            : _notesController.text.trim(),
-      );
+      final reference = _referenceController.text.trim().isEmpty
+          ? null
+          : _referenceController.text.trim();
+      final notes = _notesController.text.trim().isEmpty
+          ? null
+          : _notesController.text.trim();
+      if (_isEditing) {
+        await getIt<PaymentRepository>().updatePayment(
+          paymentId: widget.existingPayment!.id,
+          amount: amount,
+          method: _paymentMethod,
+          paymentDate: _paymentDate,
+          reference: reference,
+          notes: notes,
+        );
+      } else {
+        await getIt<PaymentRepository>().recordOpeningBalancePayment(
+          customerId: widget.customer.id,
+          amount: amount,
+          method: _paymentMethod,
+          paymentDate: _paymentDate,
+          reference: reference,
+          notes: notes,
+        );
+      }
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(true);
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.paymentRecorded),
+        SnackBar(
+          content: Text(
+            _isEditing ? AppStrings.paymentUpdated : AppStrings.paymentRecorded,
+          ),
           backgroundColor: AppColors.success,
         ),
       );
@@ -155,7 +189,9 @@ class _RecordOpeningBalancePaymentDialogState
           maxHeight: MediaQuery.sizeOf(context).height * 0.85,
         ),
         child: AppBottomSheet(
-          title: AppStrings.payOpeningBalance,
+          title: _isEditing
+              ? AppStrings.editPayment
+              : AppStrings.payOpeningBalance,
           subtitle: widget.customer.name,
           icon: Icons.payments_outlined,
           child: SingleChildScrollView(
@@ -189,11 +225,11 @@ class _RecordOpeningBalancePaymentDialogState
                           ),
                         ),
                         Text(
-                          Formatters.currencyPkr(widget.remaining),
+                          Formatters.currencyPkr(_maxPayable),
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             fontSize: 13,
-                            color: widget.remaining > 0.005
+                            color: _maxPayable > 0.005
                                 ? theme.colorScheme.primary
                                 : AppColors.success,
                           ),
@@ -219,7 +255,7 @@ class _RecordOpeningBalancePaymentDialogState
                       context,
                       label: AppStrings.wagePaymentAmount,
                       hint:
-                          '${AppStrings.remaining} ${Formatters.currencyPkr(widget.remaining)}',
+                          '${AppStrings.remaining} ${Formatters.currencyPkr(_maxPayable)}',
                     ),
                     validator: (value) {
                       final amount =
@@ -228,7 +264,7 @@ class _RecordOpeningBalancePaymentDialogState
                           ) ??
                           0;
                       if (amount <= 0) return AppStrings.amountMustBePositive;
-                      if (amount > widget.remaining + 0.005) {
+                      if (amount > _maxPayable + 0.005) {
                         return AppStrings
                             .openingBalancePaymentExceedsRemaining;
                       }
@@ -308,9 +344,11 @@ class _RecordOpeningBalancePaymentDialogState
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text(
-                      AppStrings.recordPayment,
-                      style: TextStyle(
+                    label: Text(
+                      _isEditing
+                          ? AppStrings.editPayment
+                          : AppStrings.recordPayment,
+                      style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),
