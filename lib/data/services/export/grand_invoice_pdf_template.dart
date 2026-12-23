@@ -23,15 +23,28 @@ import 'pdf_fonts.dart';
 
 abstract final class GrandInvoicePdfTemplate {
   // Mockup Color Palette
-  static const PdfColor _navy = PdfColor.fromInt(0xFF1B365D); // Deep Navy header background
-  static const PdfColor _accentBlue = PdfColor.fromInt(0xFF0F3F70); // Accent blue headers
-  static const PdfColor _mutedGrey = PdfColor.fromInt(0xFF556987); // Cool slate grey body
-  static const PdfColor _borderLight = PdfColor.fromInt(0xFFD2E3FC); // Soft light blue-grey border
-  static const PdfColor _bgLight = PdfColor.fromInt(0xFFF4F8FA); // Cool white/grey background
-  static const PdfColor _goldBg = PdfColor.fromInt(0xFFFDF8E2); // Amber subtotal bar background
-  static const PdfColor _greenText = PdfColor.fromInt(0xFF137333); // Google green
+  static const PdfColor _navy = PdfColor.fromInt(
+    0xFF1B365D,
+  ); // Deep Navy header background
+  static const PdfColor _accentBlue = PdfColor.fromInt(
+    0xFF0F3F70,
+  ); // Accent blue headers
+  static const PdfColor _mutedGrey = PdfColor.fromInt(
+    0xFF556987,
+  ); // Cool slate grey body
+  static const PdfColor _borderLight = PdfColor.fromInt(
+    0xFFD2E3FC,
+  ); // Soft light blue-grey border
+  static const PdfColor _bgLight = PdfColor.fromInt(
+    0xFFF4F8FA,
+  ); // Cool white/grey background
+  static const PdfColor _goldBg = PdfColor.fromInt(
+    0xFFFDF8E2,
+  ); // Amber subtotal bar background
+  static const PdfColor _greenText = PdfColor.fromInt(
+    0xFF137333,
+  ); // Google green
   static const PdfColor _redText = PdfColor.fromInt(0xFFC5221F); // Google red
-  static const PdfColor _cardHeaderBg = PdfColor.fromInt(0xFF2C5282); // Card sub header
 
   static final NumberFormat _commaFormatter = NumberFormat('#,##0.00');
   static final NumberFormat _wholeCommaFormatter = NumberFormat('#,##0');
@@ -76,20 +89,28 @@ abstract final class GrandInvoicePdfTemplate {
     final termsText = rawTerms != null && rawTerms.isNotEmpty
         ? rawTerms
         : '1. Please review cutting charge calculations and report any discrepancies within 7 days.\n'
-          '2. Payments are to be settled as per agreed commercial terms.\n'
-          '3. All stone materials delivered remain under job work custody until final clearance.';
+              '2. Payments are to be settled as per agreed commercial terms.\n'
+              '3. All stone materials delivered remain under job work custody until final clearance.';
 
-    final footerNoteText = branding.footerNote ??
+    final footerNoteText =
+        branding.footerNote ??
         'Thank you for your valuable business with $factoryName!';
 
-    final currencyCode = factoryProfile?.invoiceSettings.currency ?? Formatters.activeCurrency;
-    final currencySymbol = CurrencyFormatter.getSymbol(currencyCode, asciiSafe: true);
+    final currencyCode =
+        factoryProfile?.invoiceSettings.currency ?? Formatters.activeCurrency;
+    final currencySymbol = CurrencyFormatter.getSymbol(
+      currencyCode,
+      asciiSafe: true,
+    );
 
     // Financial calculations
-    final isSingleLoad = invoice.loadId != null && invoice.loadId!.trim().isNotEmpty;
-    final billable = JobWorkContainerSyncHelper.billableLoadsForGrandInvoice(loads);
+    final isSingleLoad =
+        invoice.loadId != null && invoice.loadId!.trim().isNotEmpty;
+    final billable = JobWorkContainerSyncHelper.billableLoadsForGrandInvoice(
+      loads,
+    );
     final displayLoads = billable.isNotEmpty ? billable : loads;
-    
+
     // Use real invoices from Firestore when available; fall back to stub-based
     // invoicesForGrand only when allInvoices is not provided.
     final effectiveInvoices = allInvoices != null && allInvoices.isNotEmpty
@@ -113,7 +134,8 @@ abstract final class GrandInvoicePdfTemplate {
     var totalPaid = 0.0;
     var totalDue = 0.0;
     for (final load in displayLoads) {
-      final fin = financeMap[load.id] ??
+      final fin =
+          financeMap[load.id] ??
           (
             charges: load.finalCuttingCharges,
             paid: load.advanceReceived,
@@ -128,20 +150,28 @@ abstract final class GrandInvoicePdfTemplate {
     }
 
     // Load status aggregation counts over ALL active (non-cancelled, non-virtual) loads
-    final statusLoads = loads.where((l) => !l.isVirtual && l.status != JobWorkStatus.cancelled).toList();
+    final statusLoads = loads
+        .where((l) => !l.isVirtual && l.status != JobWorkStatus.cancelled)
+        .toList();
     final totalStatusLoads = statusLoads.length;
 
-    final completedLoads = statusLoads.where((l) => l.status.isCompleted).length;
+    final completedLoads = statusLoads
+        .where((l) => l.status.isCompleted)
+        .length;
 
-    final inCuttingLoads = statusLoads.where((l) =>
-      l.status == JobWorkStatus.inCutting ||
-      l.status == JobWorkStatus.qc
-    ).length;
+    final inCuttingLoads = statusLoads
+        .where(
+          (l) =>
+              l.status == JobWorkStatus.inCutting ||
+              l.status == JobWorkStatus.qc,
+        )
+        .length;
 
     final pendingLoads = totalStatusLoads - completedLoads - inCuttingLoads;
 
     final collectedPercent = aggregated.totalPieces > 0
-        ? (aggregated.collectedPieces / aggregated.totalPieces * 100).toStringAsFixed(1)
+        ? (aggregated.collectedPieces / aggregated.totalPieces * 100)
+              .toStringAsFixed(1)
         : '0.0';
 
     doc.addPage(
@@ -155,18 +185,28 @@ abstract final class GrandInvoicePdfTemplate {
             margin: const pw.EdgeInsets.only(bottom: 12),
             padding: const pw.EdgeInsets.only(bottom: 6),
             decoration: const pw.BoxDecoration(
-              border: pw.Border(bottom: pw.BorderSide(color: _borderLight, width: 0.8)),
+              border: pw.Border(
+                bottom: pw.BorderSide(color: _borderLight, width: 0.8),
+              ),
             ),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
                   '$factoryName · GRAND INVOICE',
-                  style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: _mutedGrey),
+                  style: pw.TextStyle(
+                    font: fonts.bold,
+                    fontSize: 8,
+                    color: _mutedGrey,
+                  ),
                 ),
                 pw.Text(
                   'Invoice No: ${invoice.invoiceNumber}',
-                  style: pw.TextStyle(font: fonts.regular, fontSize: 8, color: _mutedGrey),
+                  style: pw.TextStyle(
+                    font: fonts.regular,
+                    fontSize: 8,
+                    color: _mutedGrey,
+                  ),
                 ),
               ],
             ),
@@ -177,18 +217,28 @@ abstract final class GrandInvoicePdfTemplate {
             margin: const pw.EdgeInsets.only(top: 14),
             padding: const pw.EdgeInsets.only(top: 8),
             decoration: const pw.BoxDecoration(
-              border: pw.Border(top: pw.BorderSide(color: _borderLight, width: 0.8)),
+              border: pw.Border(
+                top: pw.BorderSide(color: _borderLight, width: 0.8),
+              ),
             ),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
                   '$factoryName · ISO 9001:2015 Certified Marble & Natural Stone Processing',
-                  style: pw.TextStyle(font: fonts.regular, fontSize: 7.5, color: _mutedGrey),
+                  style: pw.TextStyle(
+                    font: fonts.regular,
+                    fontSize: 7.5,
+                    color: _mutedGrey,
+                  ),
                 ),
                 pw.Text(
                   'Page ${context.pageNumber} of ${context.pagesCount}',
-                  style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: _accentBlue),
+                  style: pw.TextStyle(
+                    font: fonts.bold,
+                    fontSize: 8,
+                    color: _accentBlue,
+                  ),
                 ),
               ],
             ),
@@ -225,12 +275,22 @@ abstract final class GrandInvoicePdfTemplate {
                             children: [
                               pw.Text(
                                 factoryName.toUpperCase(),
-                                style: pw.TextStyle(font: fonts.bold, fontSize: 16, color: _accentBlue, letterSpacing: 0.3),
+                                style: pw.TextStyle(
+                                  font: fonts.bold,
+                                  fontSize: 16,
+                                  color: _accentBlue,
+                                  letterSpacing: 0.3,
+                                ),
                               ),
                               pw.SizedBox(height: 1),
                               pw.Text(
                                 tagline,
-                                style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: _navy, letterSpacing: 0.2),
+                                style: pw.TextStyle(
+                                  font: fonts.bold,
+                                  fontSize: 8,
+                                  color: _navy,
+                                  letterSpacing: 0.2,
+                                ),
                               ),
                             ],
                           ),
@@ -241,19 +301,35 @@ abstract final class GrandInvoicePdfTemplate {
                     // Details block
                     pw.Text(
                       'Proprietor / Management: $factoryOwner',
-                      style: pw.TextStyle(font: fonts.bold, fontSize: 7, color: _navy),
+                      style: pw.TextStyle(
+                        font: fonts.bold,
+                        fontSize: 7,
+                        color: _navy,
+                      ),
                     ),
                     pw.Text(
                       'Factory & Facility: $factoryAddress',
-                      style: pw.TextStyle(font: fonts.regular, fontSize: 7, color: _mutedGrey),
+                      style: pw.TextStyle(
+                        font: fonts.regular,
+                        fontSize: 7,
+                        color: _mutedGrey,
+                      ),
                     ),
                     pw.Text(
                       'Phone: $factoryPhone | Email: $email | Web: $website',
-                      style: pw.TextStyle(font: fonts.regular, fontSize: 7, color: _mutedGrey),
+                      style: pw.TextStyle(
+                        font: fonts.regular,
+                        fontSize: 7,
+                        color: _mutedGrey,
+                      ),
                     ),
                     pw.Text(
                       'STRN: $strn  ·  NTN: $ntn',
-                      style: pw.TextStyle(font: fonts.regular, fontSize: 7, color: _mutedGrey),
+                      style: pw.TextStyle(
+                        font: fonts.regular,
+                        fontSize: 7,
+                        color: _mutedGrey,
+                      ),
                     ),
                   ],
                 ),
@@ -265,14 +341,18 @@ abstract final class GrandInvoicePdfTemplate {
                 children: [
                   pw.Container(
                     width: 180,
-                    padding: const pw.EdgeInsets.symmetric(vertical: 7, horizontal: 12),
+                    padding: const pw.EdgeInsets.symmetric(
+                      vertical: 7,
+                      horizontal: 12,
+                    ),
                     decoration: const pw.BoxDecoration(
                       color: _navy,
                       borderRadius: pw.BorderRadius.all(pw.Radius.circular(4)),
                     ),
                     alignment: pw.Alignment.center,
                     child: pw.Text(
-                      invoice.loadId != null && invoice.loadId!.trim().isNotEmpty
+                      invoice.loadId != null &&
+                              invoice.loadId!.trim().isNotEmpty
                           ? 'LOAD INVOICE'
                           : 'GRAND INVOICE',
                       style: pw.TextStyle(
@@ -285,16 +365,27 @@ abstract final class GrandInvoicePdfTemplate {
                   ),
                   pw.SizedBox(height: 8),
                   _metaRow(fonts, 'Invoice No:', invoice.invoiceNumber),
-                  _metaRow(fonts, 'Date Issued:', dateFormat.format(DateTime.now())),
+                  _metaRow(
+                    fonts,
+                    'Date Issued:',
+                    dateFormat.format(DateTime.now()),
+                  ),
                   _metaRow(fonts, 'Job Work ID:', order.jobWorkNumber),
                   pw.SizedBox(height: 6),
                   // Status Badge matching the exact mockup style
                   pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 24),
+                    padding: const pw.EdgeInsets.symmetric(
+                      vertical: 4,
+                      horizontal: 24,
+                    ),
                     decoration: pw.BoxDecoration(
                       color: totalDue <= 0
-                          ? const PdfColor.fromInt(0xFFE6F4EA) // Google Green 100
-                          : const PdfColor.fromInt(0xFFFCE8E6), // Google Red 100
+                          ? const PdfColor.fromInt(
+                              0xFFE6F4EA,
+                            ) // Google Green 100
+                          : const PdfColor.fromInt(
+                              0xFFFCE8E6,
+                            ), // Google Red 100
                       borderRadius: pw.BorderRadius.circular(4),
                       border: pw.Border.all(
                         color: totalDue <= 0
@@ -332,18 +423,31 @@ abstract final class GrandInvoicePdfTemplate {
               children: [
                 pw.Text(
                   'CLIENT / BILL TO',
-                  style: pw.TextStyle(font: fonts.bold, fontSize: 9.5, color: _accentBlue, letterSpacing: 0.2),
+                  style: pw.TextStyle(
+                    font: fonts.bold,
+                    fontSize: 9.5,
+                    color: _accentBlue,
+                    letterSpacing: 0.2,
+                  ),
                 ),
                 pw.SizedBox(height: 6),
                 pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Expanded(
-                      child: _gridRow(fonts, 'Client Name:', invoice.customerName),
+                      child: _gridRow(
+                        fonts,
+                        'Client Name:',
+                        invoice.customerName,
+                      ),
                     ),
                     pw.SizedBox(width: 24),
                     pw.Expanded(
-                      child: _gridRow(fonts, 'Account Type:', 'Job Work Processing (Contract)'),
+                      child: _gridRow(
+                        fonts,
+                        'Account Type:',
+                        'Job Work Processing (Contract)',
+                      ),
                     ),
                   ],
                 ),
@@ -358,7 +462,10 @@ abstract final class GrandInvoicePdfTemplate {
               // 1. Status Breakdown
               pw.Expanded(
                 child: pw.Container(
-                  padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  padding: const pw.EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 10,
+                  ),
                   decoration: pw.BoxDecoration(
                     border: pw.Border.all(color: _borderLight, width: 0.8),
                     borderRadius: pw.BorderRadius.circular(4),
@@ -367,22 +474,65 @@ abstract final class GrandInvoicePdfTemplate {
                     children: [
                       pw.Text(
                         'LOAD STATUS BREAKDOWN',
-                        style: pw.TextStyle(font: fonts.bold, fontSize: 7.5, color: _accentBlue),
+                        style: pw.TextStyle(
+                          font: fonts.bold,
+                          fontSize: 7.5,
+                          color: _accentBlue,
+                        ),
                       ),
                       pw.SizedBox(height: 4),
                       pw.Text(
                         '$totalStatusLoads Total Loads',
-                        style: pw.TextStyle(font: fonts.bold, fontSize: 13, color: _navy),
+                        style: pw.TextStyle(
+                          font: fonts.bold,
+                          fontSize: 13,
+                          color: _navy,
+                        ),
                       ),
                       pw.SizedBox(height: 4),
                       pw.Row(
                         mainAxisAlignment: pw.MainAxisAlignment.center,
                         children: [
-                          pw.Text('$completedLoads Completed', style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: _greenText)),
-                          pw.Text('  ·  ', style: pw.TextStyle(font: fonts.regular, fontSize: 8, color: _mutedGrey)),
-                          pw.Text('$inCuttingLoads In Cutting', style: pw.TextStyle(font: fonts.regular, fontSize: 8, color: _mutedGrey)),
-                          pw.Text('  ·  ', style: pw.TextStyle(font: fonts.regular, fontSize: 8, color: _mutedGrey)),
-                          pw.Text('$pendingLoads Pending', style: pw.TextStyle(font: fonts.regular, fontSize: 8, color: _mutedGrey)),
+                          pw.Text(
+                            '$completedLoads Completed',
+                            style: pw.TextStyle(
+                              font: fonts.bold,
+                              fontSize: 8,
+                              color: _greenText,
+                            ),
+                          ),
+                          pw.Text(
+                            '  ·  ',
+                            style: pw.TextStyle(
+                              font: fonts.regular,
+                              fontSize: 8,
+                              color: _mutedGrey,
+                            ),
+                          ),
+                          pw.Text(
+                            '$inCuttingLoads In Cutting',
+                            style: pw.TextStyle(
+                              font: fonts.regular,
+                              fontSize: 8,
+                              color: _mutedGrey,
+                            ),
+                          ),
+                          pw.Text(
+                            '  ·  ',
+                            style: pw.TextStyle(
+                              font: fonts.regular,
+                              fontSize: 8,
+                              color: _mutedGrey,
+                            ),
+                          ),
+                          pw.Text(
+                            '$pendingLoads Pending',
+                            style: pw.TextStyle(
+                              font: fonts.regular,
+                              fontSize: 8,
+                              color: _mutedGrey,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -393,7 +543,10 @@ abstract final class GrandInvoicePdfTemplate {
               // 2. Piece Count
               pw.Expanded(
                 child: pw.Container(
-                  padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  padding: const pw.EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 10,
+                  ),
                   decoration: pw.BoxDecoration(
                     border: pw.Border.all(color: _borderLight, width: 0.8),
                     borderRadius: pw.BorderRadius.circular(4),
@@ -402,20 +555,49 @@ abstract final class GrandInvoicePdfTemplate {
                     children: [
                       pw.Text(
                         'PIECE COUNT INVENTORY',
-                        style: pw.TextStyle(font: fonts.bold, fontSize: 7.5, color: _accentBlue),
+                        style: pw.TextStyle(
+                          font: fonts.bold,
+                          fontSize: 7.5,
+                          color: _accentBlue,
+                        ),
                       ),
                       pw.SizedBox(height: 4),
                       pw.Text(
                         '${formatWhole(aggregated.totalPieces)} Total Pcs',
-                        style: pw.TextStyle(font: fonts.bold, fontSize: 13, color: _navy),
+                        style: pw.TextStyle(
+                          font: fonts.bold,
+                          fontSize: 13,
+                          color: _navy,
+                        ),
                       ),
                       pw.SizedBox(height: 4),
                       pw.Row(
                         mainAxisAlignment: pw.MainAxisAlignment.center,
                         children: [
-                          pw.Text('${formatWhole(aggregated.collectedPieces)} Collected ($collectedPercent%)', style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: _greenText)),
-                          pw.Text('  ·  ', style: pw.TextStyle(font: fonts.regular, fontSize: 8, color: _mutedGrey)),
-                          pw.Text('${formatWhole(aggregated.remainingPieces)} Rem', style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: _redText)),
+                          pw.Text(
+                            '${formatWhole(aggregated.collectedPieces)} Collected ($collectedPercent%)',
+                            style: pw.TextStyle(
+                              font: fonts.bold,
+                              fontSize: 8,
+                              color: _greenText,
+                            ),
+                          ),
+                          pw.Text(
+                            '  ·  ',
+                            style: pw.TextStyle(
+                              font: fonts.regular,
+                              fontSize: 8,
+                              color: _mutedGrey,
+                            ),
+                          ),
+                          pw.Text(
+                            '${formatWhole(aggregated.remainingPieces)} Rem',
+                            style: pw.TextStyle(
+                              font: fonts.bold,
+                              fontSize: 8,
+                              color: _redText,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -426,7 +608,10 @@ abstract final class GrandInvoicePdfTemplate {
               // 3. Surface Area
               pw.Expanded(
                 child: pw.Container(
-                  padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  padding: const pw.EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 10,
+                  ),
                   decoration: pw.BoxDecoration(
                     border: pw.Border.all(color: _borderLight, width: 0.8),
                     borderRadius: pw.BorderRadius.circular(4),
@@ -435,20 +620,49 @@ abstract final class GrandInvoicePdfTemplate {
                     children: [
                       pw.Text(
                         'TOTAL SURFACE AREA',
-                        style: pw.TextStyle(font: fonts.bold, fontSize: 7.5, color: _accentBlue),
+                        style: pw.TextStyle(
+                          font: fonts.bold,
+                          fontSize: 7.5,
+                          color: _accentBlue,
+                        ),
                       ),
                       pw.SizedBox(height: 4),
                       pw.Text(
                         '${formatAmount(aggregated.totalSquareFeet)} Sq. Ft.',
-                        style: pw.TextStyle(font: fonts.bold, fontSize: 13, color: _navy),
+                        style: pw.TextStyle(
+                          font: fonts.bold,
+                          fontSize: 13,
+                          color: _navy,
+                        ),
                       ),
                       pw.SizedBox(height: 4),
                       pw.Row(
                         mainAxisAlignment: pw.MainAxisAlignment.center,
                         children: [
-                          pw.Text('${formatAmount(aggregated.collectedSquareFeet)} Coll.', style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: _greenText)),
-                          pw.Text('  ·  ', style: pw.TextStyle(font: fonts.regular, fontSize: 8, color: _mutedGrey)),
-                          pw.Text('${formatAmount(aggregated.remainingSquareFeet)} Rem.', style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: _redText)),
+                          pw.Text(
+                            '${formatAmount(aggregated.collectedSquareFeet)} Coll.',
+                            style: pw.TextStyle(
+                              font: fonts.bold,
+                              fontSize: 8,
+                              color: _greenText,
+                            ),
+                          ),
+                          pw.Text(
+                            '  ·  ',
+                            style: pw.TextStyle(
+                              font: fonts.regular,
+                              fontSize: 8,
+                              color: _mutedGrey,
+                            ),
+                          ),
+                          pw.Text(
+                            '${formatAmount(aggregated.remainingSquareFeet)} Rem.',
+                            style: pw.TextStyle(
+                              font: fonts.bold,
+                              fontSize: 8,
+                              color: _redText,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -465,13 +679,17 @@ abstract final class GrandInvoicePdfTemplate {
               load: displayLoads[i],
               index: i + 1,
               collections: collections,
-              fin: financeMap[displayLoads[i].id] ??
+              fin:
+                  financeMap[displayLoads[i].id] ??
                   (
                     charges: displayLoads[i].finalCuttingCharges,
                     paid: displayLoads[i].advanceReceived,
                     due: displayLoads[i].balanceDue,
-                    credit: (displayLoads[i].advanceReceived > displayLoads[i].finalCuttingCharges
-                        ? displayLoads[i].advanceReceived - displayLoads[i].finalCuttingCharges
+                    credit:
+                        (displayLoads[i].advanceReceived >
+                            displayLoads[i].finalCuttingCharges
+                        ? displayLoads[i].advanceReceived -
+                              displayLoads[i].finalCuttingCharges
                         : 0.0),
                   ),
               fonts: fonts,
@@ -506,13 +724,26 @@ abstract final class GrandInvoicePdfTemplate {
                         children: [
                           pw.Text(
                             'BANK & REMITTANCE DETAILS',
-                            style: pw.TextStyle(font: fonts.bold, fontSize: 8.5, color: _accentBlue),
+                            style: pw.TextStyle(
+                              font: fonts.bold,
+                              fontSize: 8.5,
+                              color: _accentBlue,
+                            ),
                           ),
                           pw.SizedBox(height: 4),
-                          if (factoryProfile != null && factoryProfile.bankAccounts.isNotEmpty) ...[
+                          if (factoryProfile != null &&
+                              factoryProfile.bankAccounts.isNotEmpty) ...[
                             for (final acc in factoryProfile.bankAccounts) ...[
-                              _bankRow(fonts, 'Account Title:', acc.accountName),
-                              _bankRow(fonts, 'Account Number:', acc.accountNumber),
+                              _bankRow(
+                                fonts,
+                                'Account Title:',
+                                acc.accountName,
+                              ),
+                              _bankRow(
+                                fonts,
+                                'Account Number:',
+                                acc.accountNumber,
+                              ),
                               _bankRow(
                                 fonts,
                                 'Bank Name:',
@@ -520,14 +751,24 @@ abstract final class GrandInvoicePdfTemplate {
                               ),
                               if (acc.iban != null && acc.iban!.isNotEmpty)
                                 _bankRow(fonts, 'IBAN:', acc.iban!),
-                              if (acc.swiftCode != null && acc.swiftCode!.isNotEmpty)
+                              if (acc.swiftCode != null &&
+                                  acc.swiftCode!.isNotEmpty)
                                 _bankRow(fonts, 'SWIFT / BIC:', acc.swiftCode!),
-                              if (factoryProfile.bankAccounts.indexOf(acc) < factoryProfile.bankAccounts.length - 1)
+                              if (factoryProfile.bankAccounts.indexOf(acc) <
+                                  factoryProfile.bankAccounts.length - 1)
                                 pw.Divider(color: _borderLight, height: 6),
                             ],
                           ] else ...[
-                            _bankRow(fonts, 'Account Name:', '$factoryName Business Account'),
-                            _bankRow(fonts, 'Account Number:', '0924-8560192-005'),
+                            _bankRow(
+                              fonts,
+                              'Account Name:',
+                              '$factoryName Business Account',
+                            ),
+                            _bankRow(
+                              fonts,
+                              'Account Number:',
+                              '0924-8560192-005',
+                            ),
                             _bankRow(fonts, 'Bank & Branch:', 'Main Branch'),
                           ],
                         ],
@@ -537,12 +778,21 @@ abstract final class GrandInvoicePdfTemplate {
                     // Terms
                     pw.Text(
                       'TERMS & CONDITIONS:',
-                      style: pw.TextStyle(font: fonts.bold, fontSize: 7, color: _navy),
+                      style: pw.TextStyle(
+                        font: fonts.bold,
+                        fontSize: 7,
+                        color: _navy,
+                      ),
                     ),
                     pw.SizedBox(height: 4),
                     pw.Text(
                       termsText,
-                      style: pw.TextStyle(font: fonts.regular, fontSize: 6, color: _mutedGrey, height: 1.1),
+                      style: pw.TextStyle(
+                        font: fonts.regular,
+                        fontSize: 6,
+                        color: _mutedGrey,
+                        height: 1.1,
+                      ),
                     ),
                   ],
                 ),
@@ -559,26 +809,68 @@ abstract final class GrandInvoicePdfTemplate {
                   ),
                   child: pw.Column(
                     children: [
-                      _summaryRow(fonts, 'Total Cutting Charges:', currencySymbol, formatAmount(totalCuttingCharges)),
-                      _summaryRow(fonts, 'Additional Processing Fees:', currencySymbol, '0.00'),
-                      _summaryRow(fonts, 'Discounts / Adjustments:', currencySymbol, '0.00'),
-                      pw.Divider(color: _borderLight, height: 10, thickness: 0.6),
-                      _summaryRow(fonts, 'Sub Total:', currencySymbol, formatAmount(totalCuttingCharges), boldText: true),
-                      _summaryRow(fonts, 'Total Payments Allocated:', currencySymbol, formatAmount(totalPaid), boldText: true),
+                      _summaryRow(
+                        fonts,
+                        'Total Cutting Charges:',
+                        currencySymbol,
+                        formatAmount(totalCuttingCharges),
+                      ),
+                      _summaryRow(
+                        fonts,
+                        'Additional Processing Fees:',
+                        currencySymbol,
+                        '0.00',
+                      ),
+                      _summaryRow(
+                        fonts,
+                        'Discounts / Adjustments:',
+                        currencySymbol,
+                        '0.00',
+                      ),
+                      pw.Divider(
+                        color: _borderLight,
+                        height: 10,
+                        thickness: 0.6,
+                      ),
+                      _summaryRow(
+                        fonts,
+                        'Sub Total:',
+                        currencySymbol,
+                        formatAmount(totalCuttingCharges),
+                        boldText: true,
+                      ),
+                      _summaryRow(
+                        fonts,
+                        'Total Payments Allocated:',
+                        currencySymbol,
+                        formatAmount(totalPaid),
+                        boldText: true,
+                      ),
                       pw.SizedBox(height: 6),
                       pw.Container(
                         padding: const pw.EdgeInsets.all(8),
-                        decoration: pw.BoxDecoration(color: _navy, borderRadius: pw.BorderRadius.circular(3.3)),
+                        decoration: pw.BoxDecoration(
+                          color: _navy,
+                          borderRadius: pw.BorderRadius.circular(3.3),
+                        ),
                         child: pw.Row(
                           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                           children: [
                             pw.Text(
                               'OUTSTANDING BALANCE:',
-                              style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: PdfColors.white),
+                              style: pw.TextStyle(
+                                font: fonts.bold,
+                                fontSize: 8,
+                                color: PdfColors.white,
+                              ),
                             ),
                             pw.Text(
                               '$currencySymbol ${formatAmount(totalDue)}',
-                              style: pw.TextStyle(font: fonts.bold, fontSize: 11, color: PdfColors.white),
+                              style: pw.TextStyle(
+                                font: fonts.bold,
+                                fontSize: 11,
+                                color: PdfColors.white,
+                              ),
                             ),
                           ],
                         ),
@@ -642,7 +934,14 @@ abstract final class GrandInvoicePdfTemplate {
                   pw.SizedBox(height: 42),
                   pw.Container(width: 140, height: 0.8, color: _mutedGrey),
                   pw.SizedBox(height: 4),
-                  pw.Text('Prepared By / Dispatch Officer', style: pw.TextStyle(font: fonts.regular, fontSize: 7.5, color: _mutedGrey)),
+                  pw.Text(
+                    'Prepared By / Dispatch Officer',
+                    style: pw.TextStyle(
+                      font: fonts.regular,
+                      fontSize: 7.5,
+                      color: _mutedGrey,
+                    ),
+                  ),
                 ],
               ),
               // Authorized signature + official stamp
@@ -657,7 +956,11 @@ abstract final class GrandInvoicePdfTemplate {
           pw.Center(
             child: pw.Text(
               footerNoteText,
-              style: pw.TextStyle(font: fonts.bold, fontSize: 9.5, color: _accentBlue),
+              style: pw.TextStyle(
+                font: fonts.bold,
+                fontSize: 9.5,
+                color: _accentBlue,
+              ),
               textAlign: pw.TextAlign.center,
             ),
           ),
@@ -680,7 +983,10 @@ abstract final class GrandInvoicePdfTemplate {
   }) {
     // Collect sizes produced and partition them
     final produced = JobWorkCollectionQuantityHelper.producedStockForLoad(load);
-    final loadCollections = JobWorkCollectionQuantityHelper.collectionsForLoad(load.id, collections);
+    final loadCollections = JobWorkCollectionQuantityHelper.collectionsForLoad(
+      load.id,
+      collections,
+    );
 
     var smallTotalPieces = 0;
     var smallTotalSqFt = 0.0;
@@ -698,8 +1004,15 @@ abstract final class GrandInvoicePdfTemplate {
 
     for (final stock in produced) {
       final isSmall = JobWorkSizes.isSmall(stock.size);
-      final colPieces = JobWorkCollectionQuantityHelper.collectedPiecesForSize(stock.size, loadCollections);
-      final colSqFt = JobWorkCollectionQuantityHelper.collectedSquareFeetForSize(stock.size, loadCollections);
+      final colPieces = JobWorkCollectionQuantityHelper.collectedPiecesForSize(
+        stock.size,
+        loadCollections,
+      );
+      final colSqFt =
+          JobWorkCollectionQuantityHelper.collectedSquareFeetForSize(
+            stock.size,
+            loadCollections,
+          );
 
       if (isSmall) {
         smallTotalPieces += stock.pieces;
@@ -731,24 +1044,37 @@ abstract final class GrandInvoicePdfTemplate {
       final netSq = math.max(0.0, largeGrossSqFt - largeDeductionSqFt);
       final ratio = netSq / largeGrossSqFt;
       largeTotalSqFt = double.parse(netSq.toStringAsFixed(2));
-      largeTotalAmount =
-          double.parse((largeGrossAmount * ratio).toStringAsFixed(2));
+      largeTotalAmount = double.parse(
+        (largeGrossAmount * ratio).toStringAsFixed(2),
+      );
     }
 
-    final smallRemainingPieces = math.max(0, smallTotalPieces - smallCollectedPieces);
-    final smallRemainingSqFt = JobWorkCollectionQuantityHelper.normalizeRemainingSquareFeet(
-      remainingPieces: smallRemainingPieces,
-      rawSquareFeet: smallTotalSqFt - smallCollectedSqFt,
+    final smallRemainingPieces = math.max(
+      0,
+      smallTotalPieces - smallCollectedPieces,
     );
+    final smallRemainingSqFt =
+        JobWorkCollectionQuantityHelper.normalizeRemainingSquareFeet(
+          remainingPieces: smallRemainingPieces,
+          rawSquareFeet: smallTotalSqFt - smallCollectedSqFt,
+        );
 
-    final largeRemainingPieces = math.max(0, largeTotalPieces - largeCollectedPieces);
-    final largeRemainingSqFt = JobWorkCollectionQuantityHelper.normalizeRemainingSquareFeet(
-      remainingPieces: largeRemainingPieces,
-      rawSquareFeet: largeTotalSqFt - largeCollectedSqFt,
+    final largeRemainingPieces = math.max(
+      0,
+      largeTotalPieces - largeCollectedPieces,
     );
+    final largeRemainingSqFt =
+        JobWorkCollectionQuantityHelper.normalizeRemainingSquareFeet(
+          remainingPieces: largeRemainingPieces,
+          rawSquareFeet: largeTotalSqFt - largeCollectedSqFt,
+        );
 
-    final smallRateStr = smallRates.isNotEmpty ? smallRates.map((r) => r.toStringAsFixed(2)).join(', ') : '0.00';
-    final largeRateStr = largeRates.isNotEmpty ? largeRates.map((r) => r.toStringAsFixed(2)).join(', ') : '0.00';
+    final smallRateStr = smallRates.isNotEmpty
+        ? smallRates.map((r) => r.toStringAsFixed(2)).join(', ')
+        : '0.00';
+    final largeRateStr = largeRates.isNotEmpty
+        ? largeRates.map((r) => r.toStringAsFixed(2)).join(', ')
+        : '0.00';
 
     final String thicknessClean;
     final String rawThickness = load.thickness.toString();
@@ -775,11 +1101,19 @@ abstract final class GrandInvoicePdfTemplate {
           children: [
             pw.Text(
               'LOAD #$index: ${load.loadNumber.isNotEmpty ? load.loadNumber : "JWL-2026-000${load.loadSequence}"}',
-              style: pw.TextStyle(font: fonts.bold, fontSize: 9.5, color: PdfColors.white),
+              style: pw.TextStyle(
+                font: fonts.bold,
+                fontSize: 9.5,
+                color: PdfColors.white,
+              ),
             ),
             pw.Text(
               'Received Date: ${dateFormat.format(load.receivedDate)}',
-              style: pw.TextStyle(font: fonts.regular, fontSize: 8.5, color: PdfColors.white),
+              style: pw.TextStyle(
+                font: fonts.regular,
+                fontSize: 8.5,
+                color: PdfColors.white,
+              ),
             ),
           ],
         ),
@@ -803,7 +1137,11 @@ abstract final class GrandInvoicePdfTemplate {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   _gridRow(fonts, 'Marble Variety:', load.marbleVariety),
-                  _gridRow(fonts, 'Block Details:', '${load.blockCount} blocks'),
+                  _gridRow(
+                    fonts,
+                    'Block Details:',
+                    '${load.blockCount} blocks',
+                  ),
                 ],
               ),
             ),
@@ -820,8 +1158,16 @@ abstract final class GrandInvoicePdfTemplate {
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  _gridRow(fonts, 'Cutting Strategy:', load.cuttingStrategy.label),
-                  _gridRow(fonts, 'Thickness/Finish:', '$thicknessClean $finishClean'),
+                  _gridRow(
+                    fonts,
+                    'Cutting Strategy:',
+                    load.cuttingStrategy.label,
+                  ),
+                  _gridRow(
+                    fonts,
+                    'Thickness/Finish:',
+                    '$thicknessClean $finishClean',
+                  ),
                 ],
               ),
             ),
@@ -833,10 +1179,12 @@ abstract final class GrandInvoicePdfTemplate {
       // Table — zebra striping matches Collection slip (white / _bgLight)
       if (produced.isNotEmpty) ...[
         () {
-          final smallStocks =
-              produced.where((s) => JobWorkSizes.isSmall(s.size)).toList();
-          final largeStocks =
-              produced.where((s) => !JobWorkSizes.isSmall(s.size)).toList();
+          final smallStocks = produced
+              .where((s) => JobWorkSizes.isSmall(s.size))
+              .toList();
+          final largeStocks = produced
+              .where((s) => !JobWorkSizes.isSmall(s.size))
+              .toList();
 
           pw.TableRow stockDataRow({
             required int index,
@@ -868,19 +1216,19 @@ abstract final class GrandInvoicePdfTemplate {
             );
           }
 
-          pw.TableRow categoryHeaderRow(String title) {
+          pw.TableRow columnHeaderRow(String firstLabel) {
             return pw.TableRow(
-              decoration: const pw.BoxDecoration(color: _cardHeaderBg),
+              decoration: const pw.BoxDecoration(color: _navy),
               children: [
-                _tableCell(fonts, title, isBold: true, color: PdfColors.white),
-                _tableCell(fonts, ''),
-                _tableCell(fonts, ''),
-                _tableCell(fonts, ''),
-                _tableCell(fonts, ''),
-                _tableCell(fonts, ''),
-                _tableCell(fonts, ''),
-                _tableCell(fonts, ''),
-                _tableCell(fonts, ''),
+                _tableHeader(fonts, firstLabel),
+                _tableHeader(fonts, 'TOTAL PCS'),
+                _tableHeader(fonts, 'COLL. PCS'),
+                _tableHeader(fonts, 'REM. PCS'),
+                _tableHeader(fonts, 'TOTAL SQFT'),
+                _tableHeader(fonts, 'COLL. SQFT'),
+                _tableHeader(fonts, 'REM. SQFT'),
+                _tableHeader(fonts, 'RATE ($currencySymbol)'),
+                _tableHeader(fonts, 'CHARGES ($currencySymbol)'),
               ],
             );
           }
@@ -891,20 +1239,20 @@ abstract final class GrandInvoicePdfTemplate {
               final stock = stocks[i];
               final colPieces =
                   JobWorkCollectionQuantityHelper.collectedPiecesForSize(
-                stock.size,
-                loadCollections,
-              );
+                    stock.size,
+                    loadCollections,
+                  );
               final colSqFt =
                   JobWorkCollectionQuantityHelper.collectedSquareFeetForSize(
-                stock.size,
-                loadCollections,
-              );
+                    stock.size,
+                    loadCollections,
+                  );
               final remPieces = math.max(0, stock.pieces - colPieces);
               final remSqFt =
                   JobWorkCollectionQuantityHelper.normalizeRemainingSquareFeet(
-                remainingPieces: remPieces,
-                rawSquareFeet: stock.squareFeet - colSqFt,
-              );
+                    remainingPieces: remPieces,
+                    rawSquareFeet: stock.squareFeet - colSqFt,
+                  );
               final sizeStatus = colPieces == 0
                   ? 'Ready'
                   : (colPieces >= stock.pieces ? 'Collected' : 'Part. Coll.');
@@ -948,28 +1296,17 @@ abstract final class GrandInvoicePdfTemplate {
               8: const pw.FlexColumnWidth(2),
             },
             children: [
-              pw.TableRow(
-                decoration: const pw.BoxDecoration(color: _navy),
-                children: [
-                  _tableHeader(
-                    fonts,
-                    isSingleLoad
-                        ? 'SIZE / DIMENSION (STATUS)'
-                        : 'SIZE CATEGORY',
-                  ),
-                  _tableHeader(fonts, 'TOTAL PCS'),
-                  _tableHeader(fonts, 'COLL. PCS'),
-                  _tableHeader(fonts, 'REM. PCS'),
-                  _tableHeader(fonts, 'TOTAL SQFT'),
-                  _tableHeader(fonts, 'COLL. SQFT'),
-                  _tableHeader(fonts, 'REM. SQFT'),
-                  _tableHeader(fonts, 'RATE ($currencySymbol)'),
-                  _tableHeader(fonts, 'CHARGES ($currencySymbol)'),
-                ],
+              columnHeaderRow(
+                isSingleLoad
+                    ? (smallStocks.isNotEmpty
+                          ? 'Small Sizes (Status)'
+                          : (largeStocks.isNotEmpty
+                                ? 'Large Sizes (Status)'
+                                : 'SIZE / DIMENSION (STATUS)'))
+                    : 'SIZE CATEGORY',
               ),
               if (isSingleLoad) ...[
                 if (smallStocks.isNotEmpty) ...[
-                  categoryHeaderRow('Small Sizes'),
                   ...sizeRows(smallStocks),
                   _categorySubtotalRow(
                     fonts: fonts,
@@ -985,7 +1322,8 @@ abstract final class GrandInvoicePdfTemplate {
                   ),
                 ],
                 if (largeStocks.isNotEmpty) ...[
-                  categoryHeaderRow('Large Sizes'),
+                  if (smallStocks.isNotEmpty)
+                    columnHeaderRow('Large Sizes (Status)'),
                   ...sizeRows(largeStocks),
                   if (largeDeductionSqFt > 0)
                     stockDataRow(
@@ -1014,7 +1352,9 @@ abstract final class GrandInvoicePdfTemplate {
                   ),
                 ],
               ] else ...[
-                if (smallTotalPieces > 0 || smallTotalSqFt > 0 || smallTotalAmount > 0)
+                if (smallTotalPieces > 0 ||
+                    smallTotalSqFt > 0 ||
+                    smallTotalAmount > 0)
                   stockDataRow(
                     index: 0,
                     label: 'Small Sizes',
@@ -1027,9 +1367,12 @@ abstract final class GrandInvoicePdfTemplate {
                     rate: smallRateStr,
                     amount: smallTotalAmount,
                   ),
-                if (largeTotalPieces > 0 || largeTotalSqFt > 0 || largeTotalAmount > 0)
+                if (largeTotalPieces > 0 ||
+                    largeTotalSqFt > 0 ||
+                    largeTotalAmount > 0)
                   stockDataRow(
-                    index: smallTotalPieces > 0 ||
+                    index:
+                        smallTotalPieces > 0 ||
                             smallTotalSqFt > 0 ||
                             smallTotalAmount > 0
                         ? 1
@@ -1056,11 +1399,20 @@ abstract final class GrandInvoicePdfTemplate {
             children: [
               pw.Text(
                 'No individual stock outputs recorded. General cutting charges apply.',
-                style: pw.TextStyle(font: fonts.regular, fontSize: 8.5, color: _mutedGrey, fontStyle: pw.FontStyle.italic),
+                style: pw.TextStyle(
+                  font: fonts.regular,
+                  fontSize: 8.5,
+                  color: _mutedGrey,
+                  fontStyle: pw.FontStyle.italic,
+                ),
               ),
               pw.Text(
                 '$currencySymbol ${formatAmount(load.finalCuttingCharges)}',
-                style: pw.TextStyle(font: fonts.bold, fontSize: 9.5, color: _navy),
+                style: pw.TextStyle(
+                  font: fonts.bold,
+                  fontSize: 9.5,
+                  color: _navy,
+                ),
               ),
             ],
           ),
@@ -1081,17 +1433,29 @@ abstract final class GrandInvoicePdfTemplate {
           children: [
             pw.Text(
               'Load #$index Total: $currencySymbol ${formatAmount(fin.charges)}',
-              style: pw.TextStyle(font: fonts.bold, fontSize: 8.5, color: _navy),
+              style: pw.TextStyle(
+                font: fonts.bold,
+                fontSize: 8.5,
+                color: _navy,
+              ),
             ),
             pw.Spacer(),
             pw.Text(
               'Paid: $currencySymbol ${formatAmount(fin.paid)}',
-              style: pw.TextStyle(font: fonts.bold, fontSize: 8.5, color: _greenText),
+              style: pw.TextStyle(
+                font: fonts.bold,
+                fontSize: 8.5,
+                color: _greenText,
+              ),
             ),
             pw.SizedBox(width: 24),
             pw.Text(
               'Remaining Balance: $currencySymbol ${formatAmount(fin.due)}',
-              style: pw.TextStyle(font: fonts.bold, fontSize: 8.5, color: fin.due > 0 ? _redText : _greenText),
+              style: pw.TextStyle(
+                font: fonts.bold,
+                fontSize: 8.5,
+                color: fin.due > 0 ? _redText : _greenText,
+              ),
             ),
           ],
         ),
@@ -1100,28 +1464,33 @@ abstract final class GrandInvoicePdfTemplate {
   }
 
   // Header helpers
-  static List<JobWorkInvoice> invoicesForGrand(List<JobWorkLoad> loads, JobWorkInvoice invoice) {
+  static List<JobWorkInvoice> invoicesForGrand(
+    List<JobWorkLoad> loads,
+    JobWorkInvoice invoice,
+  ) {
     return [
       invoice,
       ...loads
           .map((l) => l.invoiceId)
           .whereType<String>()
           .where((id) => id != invoice.id)
-          .map((id) => JobWorkInvoice(
-                id: id,
-                invoiceNumber: 'JWI-SUB',
-                factoryId: invoice.factoryId,
-                jobWorkId: invoice.jobWorkId,
-                jobWorkNumber: invoice.jobWorkNumber,
-                customerId: invoice.customerId,
-                customerName: invoice.customerName,
-                lineItems: const [],
-                totalAmount: 0,
-                paidAmount: 0,
-                dueAmount: 0,
-                status: InvoiceStatus.unpaid,
-                createdAt: DateTime.now(),
-              )),
+          .map(
+            (id) => JobWorkInvoice(
+              id: id,
+              invoiceNumber: 'JWI-SUB',
+              factoryId: invoice.factoryId,
+              jobWorkId: invoice.jobWorkId,
+              jobWorkNumber: invoice.jobWorkNumber,
+              customerId: invoice.customerId,
+              customerName: invoice.customerName,
+              lineItems: const [],
+              totalAmount: 0,
+              paidAmount: 0,
+              dueAmount: 0,
+              status: InvoiceStatus.unpaid,
+              createdAt: DateTime.now(),
+            ),
+          ),
     ];
   }
 
@@ -1136,7 +1505,11 @@ abstract final class GrandInvoicePdfTemplate {
             width: 75,
             child: pw.Text(
               label,
-              style: pw.TextStyle(font: fonts.regular, fontSize: 9, color: _mutedGrey),
+              style: pw.TextStyle(
+                font: fonts.regular,
+                fontSize: 9,
+                color: _mutedGrey,
+              ),
               textAlign: pw.TextAlign.right,
             ),
           ),
@@ -1160,13 +1533,21 @@ abstract final class GrandInvoicePdfTemplate {
             width: 85,
             child: pw.Text(
               label,
-              style: pw.TextStyle(font: fonts.regular, fontSize: 8.5, color: _mutedGrey),
+              style: pw.TextStyle(
+                font: fonts.regular,
+                fontSize: 8.5,
+                color: _mutedGrey,
+              ),
             ),
           ),
           pw.Expanded(
             child: pw.Text(
               value,
-              style: pw.TextStyle(font: fonts.bold, fontSize: 8.5, color: _navy),
+              style: pw.TextStyle(
+                font: fonts.bold,
+                fontSize: 8.5,
+                color: _navy,
+              ),
             ),
           ),
         ],
@@ -1184,21 +1565,27 @@ abstract final class GrandInvoicePdfTemplate {
             width: 90,
             child: pw.Text(
               label,
-              style: pw.TextStyle(font: fonts.bold, fontSize: 8, color: _mutedGrey),
+              style: pw.TextStyle(
+                font: fonts.bold,
+                fontSize: 8,
+                color: _mutedGrey,
+              ),
             ),
           ),
           pw.Expanded(
             child: pw.Text(
               value,
-              style: pw.TextStyle(font: fonts.regular, fontSize: 8, color: _navy),
+              style: pw.TextStyle(
+                font: fonts.regular,
+                fontSize: 8,
+                color: _navy,
+              ),
             ),
           ),
         ],
       ),
     );
   }
-
-
 
   static pw.TableRow _categorySubtotalRow({
     required PdfFonts fonts,
@@ -1228,12 +1615,20 @@ abstract final class GrandInvoicePdfTemplate {
     );
   }
 
-  static pw.Widget _tableHeader(PdfFonts fonts, String text, {pw.TextAlign align = pw.TextAlign.center}) {
+  static pw.Widget _tableHeader(
+    PdfFonts fonts,
+    String text, {
+    pw.TextAlign align = pw.TextAlign.center,
+  }) {
     return pw.Padding(
       padding: const pw.EdgeInsets.all(5),
       child: pw.Text(
         text,
-        style: pw.TextStyle(font: fonts.bold, fontSize: 5.5, color: PdfColors.white),
+        style: pw.TextStyle(
+          font: fonts.bold,
+          fontSize: 5.5,
+          color: PdfColors.white,
+        ),
         textAlign: align,
       ),
     );
@@ -1285,7 +1680,11 @@ abstract final class GrandInvoicePdfTemplate {
               if (currency.isNotEmpty) ...[
                 pw.Text(
                   currency,
-                  style: pw.TextStyle(font: fonts.regular, fontSize: 8.5, color: _mutedGrey),
+                  style: pw.TextStyle(
+                    font: fonts.regular,
+                    fontSize: 8.5,
+                    color: _mutedGrey,
+                  ),
                 ),
                 pw.SizedBox(width: 4),
               ],

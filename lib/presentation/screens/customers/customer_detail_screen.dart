@@ -64,6 +64,13 @@ class CustomerDetailScreen extends StatelessWidget {
         }
 
         final customer = state.customer!;
+        final showJobWorkSizes = _showJobWorkSizesButton(
+          customer.serviceType,
+          state.jobWorkOrderCount,
+        );
+        final showGenerateStatement = context.userCanExport(
+          AppModule.customers,
+        );
 
         return Scaffold(
           appBar: AppBar(
@@ -102,29 +109,68 @@ class CustomerDetailScreen extends StatelessWidget {
                 jobWorkOrderCount: state.jobWorkOrderCount,
                 salesOrderCount: state.salesOrderCount,
               ),
-              if (_showJobWorkSizesButton(
-                customer.serviceType,
-                state.jobWorkOrderCount,
-              ))
+              if (showJobWorkSizes || showGenerateStatement)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: DashboardSurfaceCard(
                     compact: true,
                     borderRadius: 14,
                     padding: const EdgeInsets.all(12),
-                    child: FilledButton.icon(
-                      onPressed: () => context.push(
-                        RoutePaths.customerJobWorkSizes(customer.id),
-                      ),
-                      icon: const Icon(Icons.content_cut_outlined, size: 16),
-                      label: const Text(
-                        AppStrings.customerJobWorkSizes,
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                      ),
+                    child: Row(
+                      children: [
+                        if (showJobWorkSizes)
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () => context.push(
+                                RoutePaths.customerJobWorkSizes(customer.id),
+                              ),
+                              icon: const Icon(
+                                Icons.content_cut_outlined,
+                                size: 16,
+                              ),
+                              label: const Text(
+                                AppStrings.customerJobWorkSizes,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12),
+                              ),
+                              style: FilledButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                  horizontal: 8,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (showJobWorkSizes && showGenerateStatement)
+                          const SizedBox(width: 8),
+                        if (showGenerateStatement)
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () => context.push(
+                                RoutePaths.customerStatement(customer.id),
+                              ),
+                              icon: const Icon(
+                                Icons.receipt_long_outlined,
+                                size: 16,
+                              ),
+                              label: const Text(
+                                AppStrings.generateStatement,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12),
+                              ),
+                              style: FilledButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                  horizontal: 8,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -156,29 +202,6 @@ class CustomerDetailScreen extends StatelessWidget {
                 customerId: customer.id,
                 customerName: customer.name,
               ),
-              if (context.userCanExport(AppModule.customers))
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: DashboardSurfaceCard(
-                    compact: true,
-                    borderRadius: 14,
-                    padding: const EdgeInsets.all(12),
-                    child: FilledButton.icon(
-                      onPressed: () => context.push(
-                        RoutePaths.customerStatement(customer.id),
-                      ),
-                      icon: const Icon(Icons.receipt_long_outlined, size: 16),
-                      label: Text(
-                        AppStrings.generateStatement,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                      ),
-                    ),
-                  ),
-                ),
               JobWorkDetailSection(
                 title: AppStrings.contactInformation,
                 icon: Icons.contact_phone_outlined,
