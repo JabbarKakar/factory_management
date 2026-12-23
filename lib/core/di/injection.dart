@@ -126,9 +126,7 @@ void setupDependencies() {
   getIt.registerLazySingleton<CustomerRepository>(CustomerRepository.new);
   getIt.registerLazySingleton<JobWorkRepository>(JobWorkRepository.new);
   getIt.registerLazySingleton<JobWorkLoadRepository>(
-    () => JobWorkLoadRepository(
-      jobWorkRepository: getIt<JobWorkRepository>(),
-    ),
+    () => JobWorkLoadRepository(jobWorkRepository: getIt<JobWorkRepository>()),
   );
   getIt.registerLazySingleton<JobWorkCollectionRepository>(
     () => JobWorkCollectionRepository(
@@ -158,7 +156,9 @@ void setupDependencies() {
   );
   getIt.registerLazySingleton<UserRepository>(UserRepository.new);
   getIt.registerLazySingleton<InviteRepository>(InviteRepository.new);
-  getIt.registerLazySingleton<NotificationRepository>(NotificationRepository.new);
+  getIt.registerLazySingleton<NotificationRepository>(
+    NotificationRepository.new,
+  );
   getIt.registerLazySingleton<CustomerLedgerService>(
     () => CustomerLedgerService(
       customerRepository: getIt<CustomerRepository>(),
@@ -234,6 +234,9 @@ void setupDependencies() {
       jobWorkInvoiceRepository: getIt<JobWorkInvoiceRepository>(),
       salesInvoiceRepository: getIt<SalesInvoiceRepository>(),
       paymentRepository: getIt<PaymentRepository>(),
+      jobWorkRepository: getIt<JobWorkRepository>(),
+      jobWorkLoadRepository: getIt<JobWorkLoadRepository>(),
+      salesOrderRepository: getIt<SalesOrderRepository>(),
     ),
   );
   getIt.registerLazySingleton<DeliveryChallanPdfExporter>(
@@ -294,9 +297,8 @@ void setupDependencies() {
     ),
   );
   getIt.registerLazySingleton<DeliveryRepository>(
-    () => DeliveryRepository(
-      salesOrderRepository: getIt<SalesOrderRepository>(),
-    ),
+    () =>
+        DeliveryRepository(salesOrderRepository: getIt<SalesOrderRepository>()),
   );
   getIt.registerLazySingleton<EquipmentRepository>(EquipmentRepository.new);
   getIt.registerLazySingleton<QualityCheckRepository>(
@@ -342,9 +344,7 @@ void setupDependencies() {
       salesAgreementRepository: getIt<SalesAgreementRepository>(),
     ),
   );
-  getIt.registerLazySingleton<SequenceNumberService>(
-    SequenceNumberService.new,
-  );
+  getIt.registerLazySingleton<SequenceNumberService>(SequenceNumberService.new);
   getIt.registerLazySingleton<SequenceSeedMigration>(
     () => SequenceSeedMigration(
       sequenceNumberService: getIt<SequenceNumberService>(),
@@ -357,9 +357,8 @@ void setupDependencies() {
     DashboardRollupRepository.new,
   );
   getIt.registerLazySingleton<DashboardRollupService>(
-    () => DashboardRollupService(
-      repository: getIt<DashboardRollupRepository>(),
-    ),
+    () =>
+        DashboardRollupService(repository: getIt<DashboardRollupRepository>()),
   );
 
   getIt.registerFactory<AuthBloc>(

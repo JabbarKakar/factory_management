@@ -591,21 +591,29 @@ abstract final class AppStrings {
   static const String savePayment = 'Save Payment';
   static const String noPaymentsYet = 'No payments recorded yet';
   static const String accountLedger = 'Account Ledger';
-  static const String ledgerOpeningBalanceNote = 'Balance includes remaining opening balance plus unpaid invoices.';
+  static const String ledgerOpeningBalanceNote =
+      'Balance includes remaining opening balance plus unpaid invoices.';
   static const String openingBalancePaid = 'Opening balance paid';
   static const String openingBalanceRemaining = 'Opening balance remaining';
   static const String payOpeningBalance = 'Pay Opening Balance';
   static const String payNow = 'Pay Now';
   static const String openingBalancePayment = 'Opening Balance Payment';
   static const String openingBalancePaymentHistory = 'Opening balance payments';
-  static const String noOpeningBalancePayments = 'No opening balance payments yet';
-  static const String openingBalanceAlreadyPaid = 'Opening balance is already fully paid.';
-  static const String openingBalancePaymentExceedsRemaining = 'Amount cannot exceed the remaining opening balance.';
-  static const String deleteOpeningBalancePaymentTitle = 'Delete opening balance payment?';
-  static const String deleteOpeningBalancePaymentMessage = 'This will restore the amount to the remaining opening balance.';
+  static const String noOpeningBalancePayments =
+      'No opening balance payments yet';
+  static const String openingBalanceAlreadyPaid =
+      'Opening balance is already fully paid.';
+  static const String openingBalancePaymentExceedsRemaining =
+      'Amount cannot exceed the remaining opening balance.';
+  static const String deleteOpeningBalancePaymentTitle =
+      'Delete opening balance payment?';
+  static const String deleteOpeningBalancePaymentMessage =
+      'This will restore the amount to the remaining opening balance.';
   static const String noLedgerActivity = 'No invoices or payments yet';
   static const String invoiceTypeJobWork = 'Job Work Invoice';
   static const String invoiceTypeSales = 'Sales Invoice';
+  static const String jobWorkCharges = 'Job Work Charges';
+  static const String salesCharges = 'Sales Charges';
   static const String paymentReceived = 'Payment Received';
   static const String ledgerAmountDue = 'due';
 
@@ -970,7 +978,7 @@ abstract final class AppStrings {
   static const String orderNumber = 'Order #';
   static const String jobWorkNumber = 'Job Work #';
   static const String noStatementActivity =
-      'No invoices or payments in this period';
+      'No charges or payments in this period';
   static const String statementLoadError = 'Could not load statement';
   static const String reportsComingSoon =
       'More reports will be added in future updates';
