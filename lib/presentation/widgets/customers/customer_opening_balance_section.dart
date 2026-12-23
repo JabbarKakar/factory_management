@@ -40,10 +40,45 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
             context.userCanCreate(AppModule.sales) ||
             context.userCanCreate(AppModule.jobWork));
     final canDelete = context.userCanDelete(AppModule.customers);
+    final isCompact = MediaQuery.sizeOf(context).width < 600;
 
     return JobWorkDetailSection(
       title: AppStrings.openingBalance,
       icon: Icons.account_balance_wallet_outlined,
+      action: canPay
+          ? FilledButton(
+              onPressed: () => RecordOpeningBalancePaymentDialog.show(
+                context,
+                customer: customer,
+                remaining: remaining,
+              ),
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isCompact ? 7 : 10,
+                  vertical: isCompact ? 3 : 4,
+                ),
+                minimumSize: Size(0, isCompact ? 26 : 30),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: TextStyle(
+                  fontSize: isCompact ? 10.5 : 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!isCompact) ...[
+                    const Icon(Icons.payments_outlined, size: 14),
+                    const SizedBox(width: 4),
+                  ],
+                  const Text(AppStrings.payNow),
+                ],
+              ),
+            )
+          : null,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
         child: Column(
@@ -67,25 +102,6 @@ class CustomerOpeningBalanceSection extends StatelessWidget {
                 ),
               ],
             ),
-            if (canPay) ...[
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: () => RecordOpeningBalancePaymentDialog.show(
-                  context,
-                  customer: customer,
-                  remaining: remaining,
-                ),
-                icon: const Icon(Icons.payments_outlined, size: 16),
-                label: const Text(
-                  AppStrings.payOpeningBalance,
-                  style: TextStyle(fontSize: 12),
-                ),
-                style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                ),
-              ),
-            ],
             const SizedBox(height: 10),
             Text(
               AppStrings.openingBalancePaymentHistory,
