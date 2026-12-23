@@ -61,16 +61,25 @@ class CustomerDetailHero extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        customer.phone,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              customer.phone,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ServiceTypeChip(
+                            serviceType: customer.serviceType,
+                            compact: true,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      ServiceTypeChip(serviceType: customer.serviceType),
                       const SizedBox(height: 10),
                       Divider(
                         height: 1,
