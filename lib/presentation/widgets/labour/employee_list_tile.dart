@@ -53,11 +53,17 @@ class EmployeeListTile extends StatelessWidget {
                   Container(width: 3, color: accent),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 11, 8, 11),
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        11,
+                        menuActions.isNotEmpty ? 4 : 10,
+                        11,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
                                 child: Text(
@@ -79,6 +85,11 @@ class EmployeeListTile extends StatelessWidget {
                                   color: accent,
                                 ),
                               ),
+                              if (menuActions.isNotEmpty)
+                                TileOptionsButton(
+                                  isBusy: isBusy,
+                                  actions: menuActions,
+                                ),
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -126,18 +137,6 @@ class EmployeeListTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (menuActions.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: Center(
-                        child: TileOptionsButton(
-                          isBusy: isBusy,
-                          actions: menuActions,
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 10),
                 ],
               ),
             ),
